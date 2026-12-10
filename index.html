@@ -622,6 +622,57 @@
             }
             playFail() { this.tone('triangle', 330, 165, 0.5, 0.12); this.tone('triangle', 262, 131, 0.6, 0.1, 0.18); }
 
+            // Dragon roar: two detuned saws gliding down through a lowpass
+            playRoar() {
+                if (!this.ctx || this.muted) return;
+                const now = this.ctx.currentTime;
+                const lp = this.ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(900, now);
+                lp.frequency.exponentialRampToValueAtTime(260, now + 1.3);
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.exponentialRampToValueAtTime(0.16, now + 0.15);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+                lp.connect(gain);
+                gain.connect(this.ctx.destination);
+                [1, 1.07].forEach((m) => {
+                    const osc = this.ctx.createOscillator();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(190 * m, now);
+                    osc.frequency.exponentialRampToValueAtTime(70 * m, now + 1.3);
+                    osc.connect(lp);
+                    osc.start(now);
+                    osc.stop(now + 1.45);
+                });
+            }
+
+            // Roaring gout of flame (band-passed noise)
+            playFireBreath() {
+                if (!this.ctx || this.muted) return;
+                const now = this.ctx.currentTime;
+                const len = Math.floor(this.ctx.sampleRate * 1.3);
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const bp = this.ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(500, now);
+                bp.frequency.linearRampToValueAtTime(1200, now + 0.6);
+                bp.Q.value = 0.7;
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.exponentialRampToValueAtTime(0.35, now + 0.08);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+                src.connect(bp);
+                bp.connect(gain);
+                gain.connect(this.ctx.destination);
+                src.start(now);
+                src.stop(now + 1.3);
+            }
+
             updateWarDrum(dt, intensity) {
                 if (!this.ctx || this.muted) return;
                 this.drumTimer -= dt;
@@ -712,8 +763,8 @@
             {
                 id: 'cleave_arc', icon: '⚔️', rarity: 'common', max: 3,
                 title: 'Sunfire Greatsword',
-                desc: '+30% cleave reach & +20% blade damage',
-                apply: (p) => { p.attackRange *= 1.3; p.attackDamage = Math.round(p.attackDamage * 1.2); }
+                desc: '+10% cleave reach & +20% blade damage',
+                apply: (p) => { p.attackRange *= 1.1; p.attackDamage = Math.round(p.attackDamage * 1.2); }
             },
             {
                 id: 'swift_boots', icon: '🥾', rarity: 'common', max: 4,
@@ -918,17 +969,18 @@
 
                 const aspect = (this.frame.clientWidth || 400) / (this.frame.clientHeight || 750);
                 const frustumSize = 20.5;
+                const lift = 2.2; // slides the street up the screen, leaving thumb room bottom-right
                 this.camera = new THREE.OrthographicCamera(
                     (-frustumSize * aspect) / 2,
                     (frustumSize * aspect) / 2,
-                    frustumSize / 2,
-                    -frustumSize / 2,
+                    frustumSize / 2 - lift,
+                    -frustumSize / 2 - lift,
                     1,
                     120
                 );
                 // Angled top-down isometric perspective looking north-west across the south-bound retreat
                 this.baseCamOffset = new THREE.Vector3(12, 19.5, 13);
-                this.camAim = new THREE.Vector3(-2.4, 0, 0.6); // frame a bit more of the far side / burning city
+                this.camAim = new THREE.Vector3(-3.4, 0, 0.6); // frame a bit more of the far side / burning city
                 this.camera.position.copy(this.baseCamOffset).add(this.camAim);
                 this.camera.lookAt(this.camAim);
 
@@ -1007,7 +1059,9 @@
                 this.collapse = null;
                 this.pendingBoons = 0;
                 this.lastGiantKill = -99;
-                this.maxEnemies = 46;
+                this.maxEnemies = 34;
+                this.chunks = [];
+                this.dragon = null;
                 this._gradeS = new THREE.Vector3();
                 this._gradeH = new THREE.Vector3();
 
@@ -1052,7 +1106,8 @@
 
             buildEnvironment() {
                 // Main Cobblestone Avenue
-                const roadGeo = new THREE.PlaneGeometry(11, 80);
+                const roadGeo = new THREE.PlaneGeometry(13, 80).translate(-1, 0, 0);
+                for (let i = 0, uv = roadGeo.attributes.uv; i < uv.count; i++) uv.setX(i, uv.getX(i) * 13 / 11); // keep cobbles square
                 this.roadMat = new THREE.MeshStandardMaterial({
                     color: 0xd0c2b0,
                     map: this.tex.cobble,
@@ -1072,14 +1127,17 @@
                 this.curbTopMat = new THREE.MeshStandardMaterial({
                     color: 0x8f8170, map: this.tex.flag, normalMap: this.tex.flagN, roughness: 0.88
                 });
-                [-6.75, 6.75].forEach((x) => {
+                // The upper walk is a thin kerb so the road can run further up the screen
+                [[-8.1, 1.2], [6.75, 2.5]].forEach(([x, w]) => {
                     const curb = new THREE.Mesh(curbGeo, curbMat);
+                    curb.scale.x = w / 2.5;
                     curb.position.set(x, 0.175, 0);
                     curb.receiveShadow = true;
                     curb.castShadow = true;
                     this.scene.add(curb);
                     // Flagstone walking surface that scrolls with the street
-                    const top = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 80), this.curbTopMat);
+                    const top = new THREE.Mesh(new THREE.PlaneGeometry(w, 80), this.curbTopMat);
+                    for (let i = 0, uv = top.geometry.attributes.uv; i < uv.count; i++) uv.setX(i, uv.getX(i) * w / 2.5);
                     top.rotation.x = -Math.PI / 2;
                     top.position.set(x, 0.352, 0);
                     top.receiveShadow = true;
@@ -1088,14 +1146,14 @@
 
                 // Southern Escape Threshold Glow (Where refugees reach safety)
                 this.safeZ = 13.6;
-                const safeZoneGeo = new THREE.PlaneGeometry(10.8, 2.6);
+                const safeZoneGeo = new THREE.PlaneGeometry(12.8, 2.6);
                 this.safeZoneMat = new THREE.MeshBasicMaterial({
                     color: 0x34d399, map: this.tex.strip, transparent: true, opacity: 0.6,
                     blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
                 });
                 const safeZone = new THREE.Mesh(safeZoneGeo, this.safeZoneMat);
                 safeZone.rotation.x = -Math.PI / 2;
-                safeZone.position.set(0, 0.06, this.safeZ);
+                safeZone.position.set(-1, 0.06, this.safeZ);
                 this.scene.add(safeZone);
                 this.safeMoteTimer = 0;
                 this.flames = [];
@@ -1121,6 +1179,7 @@
                 this.buildBackdrop();
                 this.buildAtmosphere();
                 this.buildBelltower();
+                this.buildDragon();
 
                 // Atmospheric Drifting Embers & Ash
                 const emberGeo = new THREE.PlaneGeometry(0.11, 0.11);
@@ -1177,7 +1236,7 @@
 
                 // Pivot sits at the tower's base; rotating it about Z topples the tower across the street (+X)
                 const pivot = new THREE.Group();
-                pivot.position.set(-7.6, 0, 0);
+                pivot.position.set(-9.6, 0, 0);
                 const L = 12.6;
                 const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.35, L, 8), this.towerMat);
                 shaft.position.y = L / 2;
@@ -1209,9 +1268,9 @@
                 this.collapseBandMat = new THREE.MeshBasicMaterial({
                     color: 0xef4444, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false
                 });
-                const band = new THREE.Mesh(new THREE.PlaneGeometry(11, 3.2), this.collapseBandMat);
+                const band = new THREE.Mesh(new THREE.PlaneGeometry(13, 3.2), this.collapseBandMat);
                 band.rotation.x = -Math.PI / 2;
-                band.position.y = 0.075;
+                band.position.set(-1, 0.075, 0);
                 band.renderOrder = 3;
                 band.visible = false;
                 this.scene.add(band);
@@ -1228,6 +1287,388 @@
                     this.rubblePieces.push(r);
                 }
                 this.scene.add(this.rubble);
+            }
+
+            // =====================================================================
+            // FALLING CASTLE CHUNKS — masonry drops straight down, smashes, and stays put
+            // =====================================================================
+            spawnFallingChunk() {
+                const radius = 1.2;
+                const dur = 1.6;
+                const x = Math.max(-6.4, Math.min(4.4, this.player.x + (Math.random() - 0.5) * 6));
+                const landZ = Math.max(-8, Math.min(this.safeZ - 2, this.player.z + (Math.random() - 0.5) * 6));
+                const z = landZ + this.scrollSpeed * dur; // the mark rides the street north as it falls
+
+                // Same warning as the catapult: sigil + closing ring + growing shadow
+                const ring = this.makeReticle(x, z, radius);
+                const shadow = new THREE.Mesh(
+                    this.geo('cat_shadow', () => new THREE.CircleGeometry(0.6, 24)),
+                    new THREE.MeshBasicMaterial({ color: 0x090807, transparent: true, opacity: 0.55 })
+                );
+                shadow.rotation.x = -Math.PI / 2;
+                shadow.position.set(x, 0.04, z);
+                shadow.scale.setScalar(0.2);
+                this.scene.add(shadow);
+
+                // A block of battlement: wall stone with a merlon on top
+                const mesh = new THREE.Group();
+                const G = (k, f) => this.geo(k, f);
+                const block = new THREE.Mesh(G('chunk_block', () => new THREE.BoxGeometry(1.4, 0.8, 1.1)), this.towerMat);
+                block.castShadow = true;
+                const merlon = new THREE.Mesh(G('chunk_merlon', () => new THREE.BoxGeometry(0.6, 0.55, 1.0)), this.towerMat);
+                merlon.position.set(-0.32, 0.65, 0);
+                merlon.castShadow = true;
+                const shard = new THREE.Mesh(G('rubble', () => new THREE.DodecahedronGeometry(0.5, 0)), this.towerMat);
+                shard.position.set(0.5, 0.45, 0.2);
+                shard.scale.setScalar(0.6);
+                mesh.add(block, merlon, shard);
+                mesh.rotation.set(Math.random() * 0.6, Math.random() * Math.PI * 2, Math.random() * 0.6);
+                mesh.position.set(x, 16, z);
+                this.scene.add(mesh);
+
+                this.chunks.push({
+                    mesh, ring, shadow, x, z, radius, dur, t: 0, phase: 'fall',
+                    spin: (Math.random() - 0.5) * 3, restY: 0.42
+                });
+            }
+
+            disposeChunk(c) {
+                if (c.mesh) this.disposeFx(c.mesh);
+                if (c.ring) this.disposeFx(c.ring);
+                if (c.shadow) this.disposeFx(c.shadow);
+                c.mesh = c.ring = c.shadow = null;
+            }
+
+            updateChunks(dt, scrollSpeed) {
+                for (let i = this.chunks.length - 1; i >= 0; i--) {
+                    const c = this.chunks[i];
+                    c.t += dt;
+                    c.z -= scrollSpeed * dt;
+
+                    if (c.phase === 'fall') {
+                        const k = Math.min(1, c.t / c.dur);
+                        c.mesh.position.set(c.x, c.restY + (16 - c.restY) * (1 - k * k), c.z);
+                        c.mesh.rotation.y += c.spin * dt;
+                        c.ring.position.z = c.z;
+                        c.shadow.position.z = c.z;
+                        this.animateReticle(c.ring, k, c.t, dt);
+                        c.shadow.scale.setScalar(0.25 + k * 0.85);
+                        if (k >= 1) this.impactChunk(c);
+                    } else {
+                        c.mesh.position.z = c.z;
+                        // Resting masonry blocks the road for knight and horde alike
+                        const block = (ox, oz, r) => {
+                            const dx = ox - c.x, dz = oz - c.z;
+                            const d = Math.hypot(dx, dz);
+                            const minD = 0.85 + r;
+                            if (d < minD && d > 0.001) return [c.x + (dx / d) * minD, c.z + (dz / d) * minD];
+                            return null;
+                        };
+                        if (c.t < 4.5) {
+                            const p = block(this.player.x, this.player.z, 0.35);
+                            if (p) {
+                                this.player.x = Math.max(-6.8, Math.min(4.8, p[0]));
+                                this.player.z = Math.max(-10.5, Math.min(this.safeZ - 0.4, p[1]));
+                                this.playerMesh.position.set(this.player.x, 0, this.player.z);
+                            }
+                            for (const e of this.enemies) {
+                                if (e.dead) continue;
+                                const q = block(e.mesh.position.x, e.mesh.position.z, e.radius * 0.7);
+                                if (q) { e.mesh.position.x = Math.max(-6.8, Math.min(4.8, q[0])); e.mesh.position.z = q[1]; }
+                            }
+                        } else {
+                            c.mesh.position.y = c.restY - (c.t - 4.5) * 0.6;
+                        }
+                        if (c.t > 6) {
+                            this.disposeChunk(c);
+                            this.chunks.splice(i, 1);
+                        }
+                    }
+                }
+            }
+
+            impactChunk(c) {
+                c.phase = 'rest';
+                c.t = 0;
+                this.disposeFx(c.ring);
+                this.disposeFx(c.shadow);
+                c.ring = c.shadow = null;
+                c.mesh.position.set(c.x, c.restY, c.z);
+                c.mesh.rotation.x *= 0.3;
+                c.mesh.rotation.z *= 0.3;
+
+                sound.playImpact(true);
+                this.addScreenShake(0.25, 0.32);
+                this.spawnBurst(c.x, 0.3, c.z, 0x6b5e52, 8, 'dust', { size: 1.6, speed: 3 });
+                this.spawnBurst(c.x, 0.6, c.z, 0x8a7868, 10);
+                this.spawnBurst(c.x, 0.5, c.z, 0xffa040, 6, 'spark', { speed: 5 });
+                this.spawnCrater(c.x, c.z, 0.6);
+                this.structuralDamage = Math.min(99, this.structuralDamage + 4);
+
+                if (Math.hypot(this.player.x - c.x, this.player.z - c.z) <= c.radius) {
+                    this.damagePlayer(22, 'chunk');
+                }
+                this.enemies.forEach((e) => {
+                    if (!e.dead && Math.hypot(e.mesh.position.x - c.x, e.mesh.position.z - c.z) <= c.radius + e.radius * 0.5) {
+                        e.stun = Math.max(e.stun, 0.6);
+                        this.damageEnemy(e, 45, 'boulder');
+                    }
+                });
+                this.refugees.forEach((r) => {
+                    if (Math.hypot(r.mesh.position.x - c.x, r.mesh.position.z - c.z) <= c.radius * 0.8) r.hp = 0;
+                });
+                const ev = this.event;
+                if (ev && ev.npc && ev.npcWorking && Math.hypot(ev.npc.mesh.position.x - c.x, ev.npc.mesh.position.z - c.z) <= c.radius) ev.npc.hp -= 40;
+            }
+
+            // =====================================================================
+            // DRAGON PASS — a slanted line marked on the street, 3 s countdown, then fire sweeps across
+            // =====================================================================
+            buildDragon() {
+                const scale = 1.25;
+                const root = new THREE.Group();
+                const scales = new THREE.MeshStandardMaterial({ color: 0x5b1a12, roughness: 0.6, metalness: 0.2, flatShading: true });
+                const belly = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.7, flatShading: true });
+                const membrane = new THREE.MeshStandardMaterial({ color: 0x3b0f0a, roughness: 0.8, side: THREE.DoubleSide, flatShading: true });
+                const horn = new THREE.MeshStandardMaterial({ color: 0xe7e2d3, roughness: 0.6 });
+                const eye = this.glowMat(0xfde047, 1, false);
+                const add = (geo, mat, pos, rot, sc) => {
+                    const m = new THREE.Mesh(geo, mat);
+                    if (pos) m.position.set(...pos);
+                    if (rot) m.rotation.set(...rot);
+                    if (sc) m.scale.set(...sc);
+                    m.castShadow = true;
+                    root.add(m);
+                    return m;
+                };
+                add(new THREE.CylinderGeometry(0.5, 0.36, 2.6, 8), scales, [0, 0, 0], [Math.PI / 2, 0, 0]);
+                add(new THREE.BoxGeometry(0.5, 0.2, 2.0), belly, [0, -0.38, 0.1]);
+                add(new THREE.CylinderGeometry(0.22, 0.34, 1.1, 7), scales, [0, 0.25, 1.6], [Math.PI / 2 - 0.5, 0, 0]);
+                add(new THREE.BoxGeometry(0.5, 0.4, 0.8), scales, [0, 0.5, 2.25]);
+                add(new THREE.ConeGeometry(0.2, 0.5, 5), scales, [0, 0.42, 2.85], [Math.PI / 2, 0, 0]);
+                [-1, 1].forEach((s) => {
+                    add(new THREE.ConeGeometry(0.07, 0.5, 4), horn, [s * 0.18, 0.85, 2.05], [-0.7, 0, s * 0.3]);
+                    const e = add(new THREE.BoxGeometry(0.08, 0.06, 0.06), eye, [s * 0.2, 0.58, 2.62]);
+                    e.castShadow = false;
+                });
+                add(new THREE.ConeGeometry(0.34, 2.6, 6), scales, [0, -0.05, -2.5], [-Math.PI / 2, 0, 0]);
+                add(new THREE.ConeGeometry(0.3, 0.5, 3), horn, [0, 0, -3.8], [-Math.PI / 2, 0, 0], [1.6, 1, 0.3]);
+                this.dragonWings = [-1, 1].map((s) => {
+                    const pivot = new THREE.Group();
+                    pivot.position.set(s * 0.4, 0.25, 0.3);
+                    const w = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.05, 1.7), membrane);
+                    w.position.x = s * 1.6;
+                    w.castShadow = true;
+                    const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 3.3, 5), scales);
+                    bone.rotation.z = Math.PI / 2;
+                    bone.position.set(s * 1.6, 0.04, 0.8);
+                    pivot.add(w, bone);
+                    root.add(pivot);
+                    return { pivot, s };
+                });
+                root.scale.setScalar(scale);
+                root.visible = false;
+                this.scene.add(root);
+                this.dragonMesh = root;
+
+                // Breath cone: tip at the mouth, flaring out to the ground
+                const breathGeo = new THREE.ConeGeometry(0.7, 1, 10, 1, true);
+                breathGeo.translate(0, -0.5, 0);
+                breathGeo.rotateX(Math.PI); // tip at origin, opening toward +Y
+                this.dragonBreath = new THREE.Mesh(breathGeo, this.glowMat(0xff6a1a, 0.7, true));
+                this.dragonBreath.visible = false;
+                this.scene.add(this.dragonBreath);
+
+                // Line marker + burning trail
+                this.dragonLine = new THREE.Group();
+                this.dragonLineMat = new THREE.MeshBasicMaterial({ color: 0xff3b1f, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+                const mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.dragonLineMat);
+                mark.rotation.x = -Math.PI / 2;
+                mark.position.y = 0.08;
+                mark.renderOrder = 3;
+                const trailGeo = new THREE.PlaneGeometry(1, 1);
+                trailGeo.translate(0.5, 0, 0);
+                this.dragonTrailMat = new THREE.MeshBasicMaterial({
+                    color: 0xff7a1a, map: this.tex.strip, transparent: true, opacity: 0.9,
+                    side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+                });
+                const trail = new THREE.Mesh(trailGeo, this.dragonTrailMat);
+                trail.rotation.x = -Math.PI / 2;
+                trail.position.y = 0.1;
+                trail.renderOrder = 4;
+                this.dragonLine.add(mark, trail);
+                this.dragonLineMark = mark;
+                this.dragonLineTrail = trail;
+                this.dragonLine.visible = false;
+                this.scene.add(this.dragonLine);
+            }
+
+            startDragonPass() {
+                const warn = 3.0;
+                const burn = 1.1;
+                const W = 2.0;
+                // Slanted line across the street, centred near the knight; pre-shifted south so it lines up after the countdown
+                const cz = Math.max(-6, Math.min(this.safeZ - 3, this.player.z + (Math.random() - 0.5) * 3)) + this.scrollSpeed * (warn + burn * 0.5);
+                const slant = (1.5 + Math.random() * 3) * (Math.random() < 0.5 ? -1 : 1);
+                const fromLeft = Math.random() < 0.5;
+                const a = { x: -7.8, z: cz + slant };
+                const b = { x: 5.8, z: cz - slant };
+                const start = fromLeft ? a : b;
+                const end = fromLeft ? b : a;
+                const L = Math.hypot(end.x - start.x, end.z - start.z);
+                this.dragon = { phase: 'warn', t: 0, warn, burn, W, sx: start.x, sz: start.z, ex: end.x, ez: end.z, L, head: 0, hitPlayer: false, hit: new Set(), lastCount: 4 };
+
+                const theta = Math.atan2(-(end.z - start.z), end.x - start.x);
+                this.dragonLine.rotation.y = theta;
+                this.dragonLineMark.scale.set(L, W, 1);
+                this.dragonLineTrail.position.x = -L / 2;
+                this.dragonLineTrail.scale.set(0.001, W * 0.9, 1);
+                this.dragonLine.visible = true;
+                this.positionDragonLine();
+
+                const label = document.createElement('div');
+                label.className = 'absolute font-cinzel font-extrabold pointer-events-none select-none text-4xl text-amber-300 drop-shadow-[0_4px_12px_rgba(0,0,0,0.95)]';
+                label.style.transform = 'translate(-50%, -50%)';
+                document.getElementById('floating-text-layer').appendChild(label);
+                this.dragonLabel = label;
+                sound.playRoar();
+                this.vibrate(50);
+            }
+
+            positionDragonLine() {
+                const d = this.dragon;
+                this.dragonLine.position.set((d.sx + d.ex) / 2, 0, (d.sz + d.ez) / 2);
+            }
+
+            updateDragon(dt, scrollSpeed) {
+                const d = this.dragon;
+                if (!d) return;
+                d.t += dt;
+                d.sz -= scrollSpeed * dt;
+                d.ez -= scrollSpeed * dt;
+                this.positionDragonLine();
+                const dirX = (d.ex - d.sx) / d.L, dirZ = (d.ez - d.sz) / d.L;
+                const mesh = this.dragonMesh;
+                const flap = Math.sin(d.t * 9);
+                this.dragonWings.forEach((w) => { w.pivot.rotation.z = w.s * flap * 0.55; });
+                mesh.rotation.y = Math.atan2(dirX, dirZ);
+
+                // Countdown label sits at the end the fire will come from
+                if (this.dragonLabel) {
+                    const v = this._projTmp2 || (this._projTmp2 = new THREE.Vector3());
+                    const lx = d.sx + dirX * 2.6, lz = d.sz + dirZ * 2.6;
+                    v.set(lx, 0.8, lz).project(this.camera);
+                    const fw = this.frame.clientWidth, fh = this.frame.clientHeight;
+                    // Keep the number fully on screen (clear of the HUD and the Bash button)
+                    this.dragonLabel.style.left = `${Math.max(36, Math.min(fw - 36, (v.x * 0.5 + 0.5) * fw))}px`;
+                    this.dragonLabel.style.top = `${Math.max(fh * 0.24, Math.min(fh - 140, (-v.y * 0.5 + 0.5) * fh))}px`;
+                }
+
+                if (d.phase === 'warn') {
+                    const left = Math.max(0, d.warn - d.t);
+                    const count = Math.ceil(left);
+                    if (count !== d.lastCount && count > 0) {
+                        d.lastCount = count;
+                        this.dragonLabel.textContent = `${count}`;
+                        this.dragonLabel.animate([{ transform: 'translate(-50%,-50%) scale(1.6)', opacity: 0.4 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], { duration: 250, easing: 'ease-out' });
+                        sound.playSlash();
+                    }
+                    this.dragonLineMat.opacity = 0.32 + 0.3 * (0.5 + 0.5 * Math.sin(d.t * (6 + d.t * 4)));
+                    // Swoop in over the last moment of the countdown
+                    const swoop = 0.9;
+                    if (left < swoop) {
+                        const k = 1 - left / swoop;
+                        mesh.visible = true;
+                        const back = (1 - k) * 12;
+                        mesh.position.set(d.sx - dirX * back, 5.2 + (1 - k) * 4, d.sz - dirZ * back);
+                    }
+                    if (d.t >= d.warn) {
+                        d.phase = 'burn';
+                        d.t = 0;
+                        this.dragonLabel.remove();
+                        this.dragonLabel = null;
+                        this.dragonBreath.visible = true;
+                        sound.playFireBreath();
+                        this.addScreenShake(0.2, 0.15);
+                    }
+                } else if (d.phase === 'burn') {
+                    const prev = d.head;
+                    d.head = Math.min(1, d.t / d.burn);
+                    const hx = d.sx + (d.ex - d.sx) * d.head;
+                    const hz = d.sz + (d.ez - d.sz) * d.head;
+                    mesh.position.set(hx - dirX * 1.2, 5.2, hz - dirZ * 1.2);
+                    this.dragonLineMat.opacity = Math.max(0, this.dragonLineMat.opacity - dt * 1.5);
+                    this.dragonLineTrail.scale.x = Math.max(0.001, d.L * d.head);
+                    this.dragonTrailMat.opacity = 0.9;
+
+                    // Breath from the mouth down to the fire head
+                    const s = mesh.scale.x;
+                    const mx = mesh.position.x + dirX * 2.9 * s, my = mesh.position.y + 0.3 * s, mz = mesh.position.z + dirZ * 2.9 * s;
+                    const bx = hx - mx, by = 0.1 - my, bz = hz - mz;
+                    const blen = Math.hypot(bx, by, bz);
+                    const br = this.dragonBreath;
+                    br.position.set(mx, my, mz);
+                    br.quaternion.setFromUnitVectors(this._up || (this._up = new THREE.Vector3(0, 1, 0)), (this._bdir || (this._bdir = new THREE.Vector3())).set(bx / blen, by / blen, bz / blen));
+                    br.scale.set(1 + Math.random() * 0.25, blen, 1 + Math.random() * 0.25);
+
+                    this.spawnBurst(hx, 0.3, hz, 0xff8a2a, 4, 'spark', { speed: 4, life: 0.5 });
+                    this.spawnBurst(hx, 0.4, hz, 0xfde047, 2, 'spark', { speed: 2.5, life: 0.4 });
+                    if (Math.random() < 0.35) this.spawnBurst(hx, 0.6, hz, 0x2a221d, 1, 'dust', { size: 1.4, alpha: 0.4, rise: 1.2 });
+                    if (Math.random() < 0.2) this.flashLight(hx, 1.5, hz, 0xff6a1a, 4, 0.3);
+
+                    // Burn everything the head swept over this frame
+                    const half = d.W / 2 + 0.15;
+                    const swept = (x, z, r = 0) => {
+                        const px = x - d.sx, pz = z - d.sz;
+                        const along = (px * dirX + pz * dirZ) / d.L;
+                        const perp = Math.abs(px * dirZ - pz * dirX);
+                        return perp <= half + r && along <= d.head + 0.02 && along >= prev - 0.06;
+                    };
+                    if (!d.hitPlayer && swept(this.player.x, this.player.z)) {
+                        d.hitPlayer = true;
+                        this.damagePlayer(30, 'dragon');
+                    }
+                    this.enemies.forEach((e) => {
+                        if (e.dead || d.hit.has(e) || !swept(e.mesh.position.x, e.mesh.position.z, e.radius * 0.5)) return;
+                        d.hit.add(e);
+                        this.damageEnemy(e, 70, 'fire');
+                    });
+                    this.refugees.forEach((r) => {
+                        if (d.hit.has(r) || !swept(r.mesh.position.x, r.mesh.position.z)) return;
+                        d.hit.add(r);
+                        r.hp -= 22 * (1 - this.player.refugeeArmor);
+                        r.rig.flash = 0.25;
+                        this.setFlash(r.rig, true, 0xb91c1c);
+                    });
+                    const ev = this.event;
+                    if (ev && ev.npc && ev.npcWorking && !d.hit.has(ev.npc) && swept(ev.npc.mesh.position.x, ev.npc.mesh.position.z)) {
+                        d.hit.add(ev.npc);
+                        ev.npc.hp -= 22;
+                    }
+
+                    if (d.head >= 1) {
+                        d.phase = 'after';
+                        d.t = 0;
+                        this.dragonBreath.visible = false;
+                    }
+                } else {
+                    // Climb away past the far end while the scorched line dies down
+                    mesh.position.set(d.ex + dirX * (d.t * 12 - 1.2), 5.2 + d.t * 5, d.ez + dirZ * (d.t * 12 - 1.2));
+                    this.dragonTrailMat.opacity = Math.max(0, 0.9 * (1 - d.t / 1.6));
+                    if (Math.random() < 0.5) {
+                        const k = Math.random();
+                        this.spawnBurst(d.sx + (d.ex - d.sx) * k, 0.2, d.sz + (d.ez - d.sz) * k, 0xff8a2a, 1, 'mote', { size: 0.7 });
+                    }
+                    if (d.t > 1.7) this.endDragon();
+                }
+            }
+
+            endDragon() {
+                this.dragon = null;
+                if (this.dragonMesh) this.dragonMesh.visible = false;
+                if (this.dragonBreath) this.dragonBreath.visible = false;
+                if (this.dragonLine) this.dragonLine.visible = false;
+                if (this.dragonLabel) { this.dragonLabel.remove(); this.dragonLabel = null; }
             }
 
             // Siege fire brings a belltower down near the knight; a miner's charge drops the granary tower
@@ -1298,7 +1739,7 @@
                 this.rubble.position.set(0, 0, c.z);
                 this.rubble.visible = true;
                 this.rubblePieces.forEach((r, i) => {
-                    const x = -6.5 + (i / (this.rubblePieces.length - 1)) * 12 + (Math.random() - 0.5) * 0.8;
+                    const x = -8.5 + (i / (this.rubblePieces.length - 1)) * 14 + (Math.random() - 0.5) * 0.8;
                     r.position.set(x, 0.15 + Math.random() * 0.2, (Math.random() - 0.5) * 2.4);
                     const s = 0.7 + Math.random() * 1.0;
                     r.scale.set(s, s * (0.5 + Math.random() * 0.5), s);
@@ -1311,7 +1752,7 @@
                 this.addScreenShake(0.6, 0.75);
                 this.hitStopTimer = 0.06;
                 this.flashLight(0, 3, c.z, 0xff8a3a, 6, 0.6);
-                for (let x = -5; x <= 5; x += 1.25) {
+                for (let x = -7; x <= 5; x += 1.25) {
                     this.spawnBurst(x, 0.4, c.z, 0x6b5e52, 2, 'dust', { size: 2.4, speed: 3 });
                 }
                 this.spawnBurst(0, 0.8, c.z, 0x57534e, 14);
@@ -1944,7 +2385,7 @@
             buildGatePillars() {
                 const pillarMat = new THREE.MeshStandardMaterial({ color: 0xb0a090, map: this.tex.stone, normalMap: this.tex.stoneN, roughness: 0.88 });
                 const banner = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.8, side: THREE.DoubleSide, emissive: 0x053d34, emissiveIntensity: 0.5 });
-                [-7.4, 7.4].forEach((x) => {
+                [-8.1, 7.4].forEach((x) => {
                     const g = new THREE.Group();
                     g.position.set(x, 0, this.safeZ);
                     const shaft = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.4, 1.0), pillarMat);
@@ -1966,7 +2407,7 @@
             }
 
             updateAtmosphere(dt) {
-                const cx = this.camAim.x + this.player.x * 0.45;
+                const cx = this.camAim.x + this.player.x * 0.6;
                 const cz = this.camAim.z + this.player.z * 0.55;
                 this.smokeSprites.forEach((s) => {
                     s.sp.position.x += s.vx * dt;
@@ -2032,7 +2473,10 @@
                     mats.push(...bt.rig.flashMats.map((f) => f.m));
                 });
                 objs.forEach((o) => this.scene.add(o));
+                const hidden = [this.dragonMesh, this.dragonBreath, this.dragonLine].filter(Boolean);
+                hidden.forEach((o) => { o.visible = true; });
                 this.renderer.compile(this.scene, this.camera);
+                hidden.forEach((o) => { o.visible = false; });
                 objs.forEach((o) => this.scene.remove(o));
                 this.warmMaterials = [...mats, sm]; // never disposed → their shader programs stay resident
             }
@@ -2269,8 +2713,8 @@
                 // The street runs along a ridge: the city falls away in terraces on both sides.
                 // edge = x where the drop begins, dir = which way it falls (-1 far side, +1 camera side)
                 const defs = [
-                    { kind: 'houses', dir: -1, edge: -11.9, y: -3.2, width: 9, spacing: 4.2, speed: 0.6, follow: 0.3, ground: 0x1d1611, maxH: 4.2 },
-                    { kind: 'towers', dir: -1, edge: -20.9, y: -8.5, width: 14, spacing: 7.5, speed: 0.28, follow: 0.6, ground: 0x15100d, last: true },
+                    { kind: 'houses', dir: -1, edge: -9.9, y: -3.2, width: 9, spacing: 4.2, speed: 0.6, follow: 0.3, ground: 0x1d1611, maxH: 4.2 },
+                    { kind: 'towers', dir: -1, edge: -18.9, y: -8.5, width: 14, spacing: 7.5, speed: 0.28, follow: 0.6, ground: 0x15100d, last: true },
                     { kind: 'houses', dir: 1, edge: 11.9, y: -3.6, width: 14, spacing: 3.6, speed: 0.6, follow: 0.3, ground: 0x1d1611, maxH: 2.6, last: true }
                 ];
 
@@ -2415,17 +2859,18 @@
 
                 // Back alley paving and the low city wall the far row backs onto
                 const alley = new THREE.Mesh(G('alley', () => new THREE.BoxGeometry(3.4, 0.1, 6)), this.curbMat);
-                alley.position.set(-9.7, -0.02, 0);
+                alley.position.set(-9.05, -0.02, 0);
+                alley.scale.x = 0.25;
                 alley.receiveShadow = true;
                 group.add(alley);
-                const parapet = new THREE.Mesh(G('parapet', () => new THREE.BoxGeometry(0.7, 1.1, 6)), this.wallMat);
-                parapet.position.set(-11.55, 0.55, 0);
+                const parapet = new THREE.Mesh(G('parapet', () => new THREE.BoxGeometry(0.7, 0.4, 6)), this.wallMat);
+                parapet.position.set(-9.55, 0.2, 0);
                 parapet.castShadow = true;
                 parapet.receiveShadow = true;
                 group.add(parapet);
                 for (let c = -2.4; c <= 2.4; c += 1.6) {
-                    const cren = new THREE.Mesh(G('parapet_cren', () => new THREE.BoxGeometry(0.75, 0.45, 0.7)), this.wallMat);
-                    cren.position.set(-11.55, 1.32, c);
+                    const cren = new THREE.Mesh(G('parapet_cren', () => new THREE.BoxGeometry(0.75, 0.2, 0.7)), this.wallMat);
+                    cren.position.set(-9.55, 0.5, c);
                     group.add(cren);
                 }
                 const nearAlley = new THREE.Mesh(G('alley', () => new THREE.BoxGeometry(3.4, 0.1, 6)), this.curbMat);
@@ -2437,30 +2882,21 @@
                 lowWall.receiveShadow = true;
                 group.add(lowWall);
 
-                [-8.8, 8.8].forEach((xPos) => {
-                    const near = xPos > 0;
+                // Upper side: no houses, just the odd bit of rubble against the low wall, so the city below shows
+                if (Math.random() < 0.35) {
+                    const rubble = new THREE.Mesh(G('rubble', () => new THREE.DodecahedronGeometry(0.5, 0)), this.buildingMat);
+                    rubble.position.set(-8.9, 0.4, (Math.random() - 0.5) * 3.5);
+                    rubble.scale.set(0.7, 0.5 + Math.random() * 0.4, 0.8 + Math.random() * 0.4);
+                    rubble.rotation.y = Math.random() * Math.PI;
+                    group.add(rubble);
+                }
 
-                    // Far row: some lots already burned to rubble, opening views over the wall
-                    if (!near && Math.random() < 0.4) {
-                        for (let r = 0; r < 4; r++) {
-                            const rubble = new THREE.Mesh(G('rubble', () => new THREE.DodecahedronGeometry(0.5, 0)), this.buildingMat);
-                            rubble.position.set(xPos + (Math.random() - 0.5) * 2.6, 0.2, (Math.random() - 0.5) * 3.5);
-                            rubble.scale.set(0.8 + Math.random(), 0.5 + Math.random() * 0.5, 0.8 + Math.random());
-                            rubble.rotation.y = Math.random() * Math.PI;
-                            group.add(rubble);
-                        }
-                        const beamDebris = new THREE.Mesh(G('debris_beam', () => new THREE.BoxGeometry(0.22, 0.22, 3)), this.timberMat);
-                        beamDebris.position.set(xPos, 0.35, 0);
-                        beamDebris.rotation.set(0.2, Math.random() * 2, 0.1);
-                        group.add(beamDebris);
-                        return;
-                    }
-
+                [8.8].forEach((xPos) => {
                     // Near row (+x, camera side) is low burnt-out shopfronts so it never hides the street
-                    const h = near ? 1.5 + Math.random() * 0.9 : 2.0 + Math.random() * 1.3;
+                    const h = 1.5 + Math.random() * 0.9;
                     const w = 3.4 + Math.random() * 1.4;
-                    const d = near ? 4.6 + Math.random() * 1.2 : 3.2 + Math.random() * 1.2;
-                    const roofH = near ? 0.9 : 1.2;
+                    const d = 4.6 + Math.random() * 1.2;
+                    const roofH = 0.9;
 
                     const bMesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.wallMats[Math.floor(Math.random() * this.wallMats.length)]);
                     bMesh.position.set(xPos, h / 2, 0);
@@ -2481,7 +2917,7 @@
 
                     // Wall Brazier & Flickering Fire Orb
                     if (Math.random() < 0.55) {
-                        const sideSign = near ? -1 : 1;
+                        const sideSign = -1;
                         const wallEdgeX = xPos + sideSign * (w * 0.52);
                         const bY = Math.min(1.85, h * 0.62);
 
@@ -2710,6 +3146,9 @@
                 this.refugees = [];
                 this.hazards = [];
                 this.boulders = [];
+                this.chunks.forEach((c) => this.disposeChunk(c));
+                this.chunks = [];
+                this.endDragon();
                 this.craters = [];
                 this.particles = [];
                 this.slashes = [];
@@ -2737,9 +3176,13 @@
                 document.getElementById('damage-flash').style.opacity = 0;
                 this.camera.position.copy(this.baseCamOffset).add(this.camAim);
                 this.camera.lookAt(this.camAim);
-                this.spawnTimer = 0.6;
+                this.spawnTimer = 2.0;
                 this.refugeeTimer = 1.8;
-                this.catapultTimer = 5.5;
+                this.catapultTimer = 7.0;
+                this.chunkTimer = 22;     // falling castle masonry starts after the opening
+                this.dragonTimer = 70;    // first dragon pass
+                this.smallSpawned = 0;
+                this.bigSpawned = 0;
 
                 this.player = {
                     x: 0,
@@ -2748,7 +3191,7 @@
                     maxHp: 100,
                     speed: 5.4,
                     armor: 0,
-                    attackRange: 2.45,
+                    attackRange: 2.75,
                     attackDamage: 24,
                     attackCooldown: 0,
                     attackCooldownMax: 0.58,
@@ -2839,7 +3282,7 @@
 
                 // Spawn initial wave of fleeing refugees and gorblings
                 for (let i = 0; i < 3; i++) this.spawnRefugee();
-                for (let i = 0; i < 4; i++) this.spawnEnemy('gorbling');
+                for (let i = 0; i < 2; i++) this.spawnEnemy('gorbling');
             }
 
             applyDistrictTheme(idx) {
@@ -3424,7 +3867,7 @@
             // o.x / o.z place them (default: fleeing in from the north); o.vx gives them a first step
             spawnRefugee(o = {}) {
                 const { root, rig } = this.buildRefugee(o.child ? { child: true } : {});
-                const x = o.x !== undefined ? o.x : (Math.random() - 0.5) * 8.2;
+                const x = o.x !== undefined ? o.x : -1 + (Math.random() - 0.5) * 10.2;
                 const z = o.z !== undefined ? o.z : -12.5 - Math.random() * 3;
                 root.position.set(x, 0, z);
                 this.scene.add(root);
@@ -3434,7 +3877,7 @@
                     mesh: root,
                     rig,
                     baseSpeed: (2.3 + Math.random() * 0.6) * (o.slow ? 0.68 : 1),
-                    hp: 25,
+                    hp: 35,
                     vx: o.vx || 0,
                     vz: 0
                 });
@@ -3493,13 +3936,15 @@
                 let alive = 0;
                 for (const e of this.enemies) if (!e.dead) alive++;
                 if (alive >= this.maxEnemies) return;
+                if (type === 'troll' || type === 'giant') this.bigSpawned++;
+                else this.smallSpawned++;
                 const scaleTime = 1 + (this.elapsed / 300) * 0.55;
                 let built;
                 let stats;
 
                 if (type === 'gorbling') {
                     built = this.buildGorbling();
-                    stats = { type, hp: Math.round(26 * scaleTime), speed: 3.6 + Math.random() * 0.6, damage: 9, radius: 0.48, xp: 8 };
+                    stats = { type, hp: Math.round(26 * scaleTime), speed: 3.6 + Math.random() * 0.6, damage: 9, radius: 0.48, xp: 10 };
                 } else if (type === 'archer') {
                     built = this.buildGorbling({ variant: 'archer' });
                     stats = { type, hp: Math.round(20 * scaleTime), speed: 3.0, damage: 7, radius: 0.48, xp: 11, drawT: 0, seed: Math.random() * 9 };
@@ -3519,8 +3964,8 @@
 
                 // Flanking raiders slip round from the south; giants are too big for the side alleys
                 const spawnNorth = type === 'giant' || type === 'archer' || type === 'sapper' || Math.random() < (type === 'leerlaffer' ? 0.7 : 0.82);
-                const x = (Math.random() - 0.5) * 9.0;
-                const z = spawnNorth ? (-14 - Math.random() * 4) : (this.safeZ + 2.4 + Math.random() * 2);
+                const x = -1 + (Math.random() - 0.5) * 11.0;
+                const z = spawnNorth ? (-14 - Math.random() * 7) : (this.safeZ + 3.6 + Math.random() * 3);
                 built.root.position.set(x, 0, z);
                 built.root.rotation.y = spawnNorth ? 0 : Math.PI;
                 this.scene.add(built.root);
@@ -3572,6 +4017,7 @@
                     aimLine,
                     stun: 0,
                     atkCd: 0,
+                    revealed: false, // can't be hurt until it has walked onto the screen
                     maxHp: stats.hp,
                     ...stats
                 });
@@ -3599,23 +4045,19 @@
                 );
             }
 
-            spawnCatapultStrike() {
-                const tx = Math.max(-4.4, Math.min(4.4, this.player.x + (Math.random() - 0.5) * 5.2));
-                // Where it will land (near the knight)...
-                const landZ = Math.max(-7.5, Math.min(this.safeZ - 2, this.player.z + (Math.random() - 0.5) * 5.2));
-                // ...marked on the ground further south, since the street carries the mark north during flight
-                const flightDuration = 1.85;
-                const tz = landZ + this.scrollSpeed * flightDuration;
-                const radius = 2.35;
+            // True once a foe is inside the visible play area: inset from the sides, and below the top HUD panel
+            isOnScreen(x, z) {
+                const v = this._projTmp || (this._projTmp = new THREE.Vector3());
+                v.set(x, 0.5, z).project(this.camera);
+                return Math.abs(v.x) <= 0.92 && v.y <= 0.58 && v.y >= -0.95;
+            }
 
-                // Some shots are fire-pots that punch a burning hole in the street instead of rolling
-                const mods = DISTRICTS[this.districtIndex].mods;
-                const breach = this.elapsed > 40 && Math.random() < 0.3 + this.districtIndex * 0.03 + (mods.breach || 0);
-
+            // Shared warning marker for siege fire and falling masonry
+            makeReticle(x, z, radius, breach = false) {
                 // Ominous target reticle: a dark bruise on the stones, a slowly turning red sigil,
                 // and an outer ring that closes in on the sigil's rim at the moment of impact.
                 const ring = new THREE.Group();
-                ring.position.set(tx, 0.05, tz);
+                ring.position.set(x, 0.05, z);
                 const flat = (mesh, y) => { mesh.rotation.x = -Math.PI / 2; mesh.position.y = y; mesh.renderOrder = 3; ring.add(mesh); return mesh; };
                 const bruise = flat(new THREE.Mesh(
                     this.geo('cat_bruise', () => new THREE.CircleGeometry(radius * 1.02, 32)),
@@ -3639,9 +4081,42 @@
                 ), 0.015);
                 ring.userData = { bruise, sigil, sigil2, closer };
                 this.scene.add(ring);
+                return ring;
+            }
+
+            // t runs 0 → 1 as the stone comes down; clock drives the last-moment flicker
+            animateReticle(ring, t, clock, dt) {
+                const M = ring.userData;
+                const late = t > 0.72 ? (0.5 + 0.5 * Math.sin(clock * 40)) : 1;
+                M.bruise.material.opacity = 0.15 + t * 0.4;
+                M.sigil.rotation.z += dt * (0.6 + t * 2.4);
+                M.sigil.material.opacity = (0.25 + t * 0.7) * late;
+                M.sigil.scale.setScalar(0.85 + t * 0.15);
+                if (M.sigil2) {
+                    M.sigil2.rotation.z -= dt * (0.4 + t * 1.6);
+                    M.sigil2.material.opacity = (0.12 + t * 0.4) * late;
+                }
+                M.closer.scale.setScalar(2.2 - t * 1.2);
+                M.closer.material.opacity = 0.15 + t * 0.8;
+            }
+
+            spawnCatapultStrike() {
+                const tx = Math.max(-6.4, Math.min(4.4, this.player.x + (Math.random() - 0.5) * 5.2));
+                // Where it will land (near the knight)...
+                const landZ = Math.max(-7.5, Math.min(this.safeZ - 2, this.player.z + (Math.random() - 0.5) * 5.2));
+                // ...marked on the ground further south, since the street carries the mark north during flight
+                const flightDuration = 1.85;
+                const tz = landZ + this.scrollSpeed * flightDuration;
+                const radius = 1.2; // indicator & blast radius (was 2.35)
+
+                // Some shots are fire-pots that punch a burning hole in the street instead of rolling
+                const mods = DISTRICTS[this.districtIndex].mods;
+                const breach = this.elapsed > 40 && Math.random() < 0.3 + this.districtIndex * 0.03 + (mods.breach || 0);
+
+                const ring = this.makeReticle(tx, tz, radius, breach);
 
                 // Growing Ground Shadow under incoming boulder
-                const shadowGeo = this.geo('cat_shadow', () => new THREE.CircleGeometry(1.1, 24));
+                const shadowGeo = this.geo('cat_shadow', () => new THREE.CircleGeometry(0.6, 24));
                 const shadowMat = new THREE.MeshBasicMaterial({
                     color: 0x090807,
                     transparent: true,
@@ -3729,7 +4204,7 @@
             }
 
             // A burning hole down through the street: crumbling rim, flames, molten glow
-            spawnPit(x, z, R = 1.55) {
+            spawnPit(x, z, R = 1.15) {
                 const g = new THREE.Group();
                 g.position.set(x, 0, z);
                 const plane = this.geo('crater_plane', () => new THREE.PlaneGeometry(1, 1));
@@ -3935,7 +4410,7 @@
                 }
                 let bashHits = 0;
                 this.enemies.forEach((e) => {
-                    if (e.dead) return;
+                    if (e.dead || !e.revealed) return;
                     const dx = e.mesh.position.x - this.player.x;
                     const dz = e.mesh.position.z - this.player.z;
                     const dist = Math.hypot(dx, dz);
@@ -3943,7 +4418,7 @@
                         bashHits++;
                         const nx = dist > 0.01 ? dx / dist : 0;
                         const nz = dist > 0.01 ? dz / dist : -1;
-                        e.mesh.position.x = Math.max(-4.8, Math.min(4.8, e.mesh.position.x + nx * 2.6));
+                        e.mesh.position.x = Math.max(-6.8, Math.min(4.8, e.mesh.position.x + nx * 2.6));
                         e.mesh.position.z += nz * 2.6;
                         e.stun = 1.6;
                         this.damageEnemy(e, this.player.attackDamage * 0.85, 'bash');
@@ -3955,7 +4430,7 @@
             }
 
             damageEnemy(enemy, rawDmg, source) {
-                if (!enemy || enemy.dead) return;
+                if (!enemy || enemy.dead || !enemy.revealed) return;
                 let dmg = rawDmg;
                 if ((enemy.type === 'giant' || enemy.type === 'troll') && this.player.giantBonus > 0) {
                     dmg *= (1 + this.player.giantBonus);
@@ -4067,7 +4542,7 @@
                     //  - anywhere once you've reached the South Gate
                     //  - otherwise, overrun in the streets
                     const masonryFailing = this.collapse || this.structuralDamage >= 70;
-                    if (cause === 'collapse' || (cause === 'catapult' && masonryFailing)) {
+                    if (cause === 'collapse' || cause === 'chunk' || (cause === 'catapult' && masonryFailing)) {
                         this.triggerEnding('BUILDING_COLLAPSE');
                     } else if (this.elapsed - this.lastGiantKill <= 8) {
                         this.triggerEnding('GIANT_BANE');
@@ -4496,7 +4971,7 @@
                     P.rollT = Math.max(0, P.rollT - dt);
                     P.vx = P.rollDirX * P.rollSpeed;
                     P.vz = P.rollDirZ * P.rollSpeed;
-                    P.x = Math.max(-4.8, Math.min(4.8, P.x + P.vx * dt));
+                    P.x = Math.max(-6.8, Math.min(4.8, P.x + P.vx * dt));
                     P.z = Math.max(-10.5, Math.min(this.safeZ - 0.4, P.z + P.vz * dt));
                     const k = 1 - P.rollT / P.rollDur;
                     this.playerRoll.rotation.x = k * Math.PI * 2;
@@ -4510,7 +4985,7 @@
                             e.rollHit = P.rollId;
                             e.stun = Math.max(e.stun, 0.5);
                             const side = (ex * P.rollDirZ - ez * P.rollDirX) >= 0 ? 1 : -1;
-                            e.mesh.position.x = Math.max(-4.8, Math.min(4.8, e.mesh.position.x + P.rollDirZ * side * 0.9));
+                            e.mesh.position.x = Math.max(-6.8, Math.min(4.8, e.mesh.position.x + P.rollDirZ * side * 0.9));
                             e.mesh.position.z -= P.rollDirX * side * 0.9;
                             this.spawnBurst(e.mesh.position.x, 0.6, e.mesh.position.z, 0x7a6a5a, 2, 'dust', { size: 1 });
                         }
@@ -4529,7 +5004,7 @@
                     P.vx = normX * P.speed;
                     P.vz = normZ * P.speed;
 
-                    this.player.x = Math.max(-4.8, Math.min(4.8, this.player.x));
+                    this.player.x = Math.max(-6.8, Math.min(4.8, this.player.x));
                     this.player.z = Math.max(-10.5, Math.min(this.safeZ - 0.4, this.player.z));
 
                     moveAngle = Math.atan2(normX, normZ);
@@ -4569,7 +5044,7 @@
                 let nearestEnemy = null;
                 let nearestDist = Infinity;
                 for (const e of this.enemies) {
-                    if (e.dead) continue;
+                    if (e.dead || !e.revealed) continue;
                     const d = Math.hypot(e.mesh.position.x - this.player.x, e.mesh.position.z - this.player.z);
                     if (d < nearestDist) {
                         nearestDist = d;
@@ -4693,19 +5168,20 @@
                 // Spawners
                 this.spawnTimer -= dt;
                 if (this.spawnTimer <= 0) {
-                    this.spawnTimer = Math.max(0.3, Math.max(0.55, 1.85 - intensity * 1.15) / (1 + surge * 0.6));
-                    const roll = Math.random();
-                    const giantChance = 0.12 + intensity * 0.12 + mods.giant + surge * 0.03;
-                    const trollChance = giantChance + 0.23 + intensity * 0.08 + mods.troll;
-                    if (this.elapsed > 75 && roll < giantChance) {
-                        this.spawnEnemy('giant');
-                    } else if (this.elapsed > 30 && roll < trollChance) {
-                        this.spawnEnemy('troll');
+                    // Slow build: the horde thickens over ~10 minutes
+                    const pace = Math.min(1, this.elapsed / 600);
+                    this.spawnTimer = Math.max(0.45, Math.max(0.8, 2.4 - pace * 1.6) / (1 + surge * 0.5)) * (0.8 + Math.random() * 0.4);
+                    // Trolls and giants are rationed: at most one big foe per 10 small ones
+                    const bigAllowed = this.elapsed > 40 && this.smallSpawned >= (this.bigSpawned + 1) * 10;
+                    const bigChance = 0.3 + pace * 0.2 + mods.troll + mods.giant;
+                    if (bigAllowed && Math.random() < bigChance) {
+                        const giantShare = this.elapsed > 100 ? 0.25 + pace * 0.15 + mods.giant * 2 : 0;
+                        this.spawnEnemy(Math.random() < giantShare ? 'giant' : 'troll');
                     } else {
                         const r2 = Math.random();
-                        const archerC = this.elapsed > 20 ? 0.1 + intensity * 0.06 + (mods.archer || 0) : 0;
-                        const leerlafferC = archerC + (this.elapsed > 45 ? 0.08 + intensity * 0.06 + (mods.leerlaffer || 0) : 0);
-                        const sapperC = leerlafferC + (this.elapsed > 65 ? 0.06 + intensity * 0.05 + (mods.sapper || 0) : 0);
+                        const archerC = this.elapsed > 20 ? 0.1 + pace * 0.06 + (mods.archer || 0) : 0;
+                        const leerlafferC = archerC + (this.elapsed > 45 ? 0.08 + pace * 0.06 + (mods.leerlaffer || 0) : 0);
+                        const sapperC = leerlafferC + (this.elapsed > 65 ? 0.06 + pace * 0.05 + (mods.sapper || 0) : 0);
                         if (r2 < archerC) {
                             this.spawnEnemy('archer');
                         } else if (r2 < leerlafferC) {
@@ -4715,7 +5191,7 @@
                             this.spawnEnemy('sapper');
                         } else {
                             this.spawnEnemy('gorbling');
-                            if (intensity > 0.35) this.spawnEnemy('gorbling');
+                            if (pace > 0.5 && Math.random() < pace - 0.3) this.spawnEnemy('gorbling');
                             if (surge > 1) this.spawnEnemy('gorbling');
                         }
                     }
@@ -4729,9 +5205,26 @@
 
                 this.catapultTimer -= dt;
                 if (this.catapultTimer <= 0) {
-                    this.catapultTimer = Math.max(2.6, 5.8 - intensity * 2.5) / mods.catapult;
+                    this.catapultTimer = Math.max(3.2, 6.5 - intensity * 3) / mods.catapult;
                     this.spawnCatapultStrike();
                 }
+
+                // Castle masonry shaken loose, dropping straight onto the road
+                this.chunkTimer -= dt;
+                if (this.chunkTimer <= 0) {
+                    this.chunkTimer = Math.max(4.5, 11 - intensity * 5) / mods.catapult * (0.8 + Math.random() * 0.4);
+                    const n = intensity > 0.6 && Math.random() < 0.5 ? 2 : 1;
+                    for (let k = 0; k < n; k++) this.spawnFallingChunk();
+                }
+
+                // Dragon passes: a slanted line of fire across the street
+                this.dragonTimer -= dt;
+                if (this.dragonTimer <= 0 && !this.dragon) {
+                    this.dragonTimer = Math.max(14, 30 - intensity * 12 - surge * 4) * (0.85 + Math.random() * 0.3);
+                    this.startDragonPass();
+                }
+                this.updateChunks(dt, scrollSpeed);
+                this.updateDragon(dt, scrollSpeed);
 
                 // Update Refugees Fleeing South (+Z)
                 // Herding: the knight's presence steers them. Beside them = a sideways nudge,
@@ -4788,15 +5281,14 @@
                         if (hz > -h.radius && hz < h.radius + 3.2 && Math.abs(hx) < wide) {
                             const k = 1 - Math.abs(hx) / wide;
                             let dir = hx >= 0 ? 1 : -1;
-                            if (Math.abs(h.x) > 2.8 && Math.sign(h.x) === -dir) dir = -dir; // don't dodge into the wall
-                            if (Math.abs(h.x) > 2.8) dir = -Math.sign(h.x);
+                            if (Math.abs(h.x + 1) > 3.8) dir = -Math.sign(h.x + 1); // don't dodge into the wall
                             r.vx += dir * 10 * k * dt;
                             if (Math.abs(hx) < h.radius * 0.85 && hz > 0 && hz < h.radius + 0.9) rSpeed *= 0.35;
                         }
                     }
                     r.vx = Math.max(-4, Math.min(4, r.vx * Math.pow(0.06, dt)));
                     r.vz *= Math.pow(0.05, dt);
-                    r.mesh.position.x = Math.max(-4.5, Math.min(4.5, r.mesh.position.x + r.vx * dt));
+                    r.mesh.position.x = Math.max(-6.5, Math.min(4.5, r.mesh.position.x + r.vx * dt));
                     r.mesh.position.z += (rSpeed + r.vz) * dt;
                     // Lean into the way they're actually going
                     const yaw = Math.atan2(r.vx, Math.max(0.6, Math.abs(rSpeed)));
@@ -4854,6 +5346,8 @@
                         this.enemies.splice(i, 1);
                         continue;
                     }
+                    if (!e.revealed && (this.isOnScreen(e.mesh.position.x, e.mesh.position.z) ||
+                        Math.hypot(e.mesh.position.x - this.player.x, e.mesh.position.z - this.player.z) < 3)) e.revealed = true;
 
                     if (e.stun > 0) {
                         e.stun -= dt;
@@ -4886,8 +5380,8 @@
 
                     const distToPlayer = Math.hypot(this.player.x - e.mesh.position.x, this.player.z - e.mesh.position.z);
                     // Leerlaffers run down stragglers from much farther off, and only turn on the knight up close
-                    if (distToPlayer > (isLeerlaffer ? 2.2 : 3.6) && (this.refugees.length > 0 || npcPrey)) {
-                        let bestRDist = isLeerlaffer ? 10 : 5.5;
+                    if (e.revealed && distToPlayer > (isLeerlaffer ? 2.2 : 3.6) && (this.refugees.length > 0 || npcPrey)) {
+                        let bestRDist = isLeerlaffer ? 10 : 4.5;
                         const consider = (r) => {
                             const rd = Math.hypot(r.mesh.position.x - e.mesh.position.x, r.mesh.position.z - e.mesh.position.z);
                             if (rd < bestRDist) {
@@ -4921,7 +5415,7 @@
                     if (dist > attackReach) {
                         e.mesh.position.x += (dx / dist) * spd * dt;
                         e.mesh.position.z += (dz / dist) * spd * dt;
-                        e.mesh.position.x = Math.max(-4.8, Math.min(4.8, e.mesh.position.x));
+                        e.mesh.position.x = Math.max(-6.8, Math.min(4.8, e.mesh.position.x));
                         // A miner's rubble wall: everything but a giant has to wait it out
                         if (barrier && e.type !== 'giant') {
                             const lim = barrier.z - barrier.half - e.radius * 0.5;
@@ -4974,9 +5468,9 @@
                             // Heavier foes get shoved less
                             const wA = B.radius / (A.radius + B.radius);
                             const wB = 1 - wA;
-                            A.mesh.position.x = Math.max(-4.8, Math.min(4.8, A.mesh.position.x - nx * push * 2 * wA));
+                            A.mesh.position.x = Math.max(-6.8, Math.min(4.8, A.mesh.position.x - nx * push * 2 * wA));
                             A.mesh.position.z -= nz * push * 2 * wA;
-                            B.mesh.position.x = Math.max(-4.8, Math.min(4.8, B.mesh.position.x + nx * push * 2 * wB));
+                            B.mesh.position.x = Math.max(-6.8, Math.min(4.8, B.mesh.position.x + nx * push * 2 * wB));
                             B.mesh.position.z += nz * push * 2 * wB;
                         }
                     }
@@ -5023,20 +5517,7 @@
                         b.mesh.rotation.x += b.spinX * dt;
                         b.mesh.rotation.z += b.spinZ * dt;
 
-                        if (b.ring) {
-                            const M = b.ring.userData;
-                            const late = t > 0.72 ? (0.5 + 0.5 * Math.sin(b.flightTimer * 40)) : 1;
-                            M.bruise.material.opacity = 0.15 + t * 0.4;
-                            M.sigil.rotation.z += dt * (0.6 + t * 2.4);
-                            M.sigil.material.opacity = (0.25 + t * 0.7) * late;
-                            M.sigil.scale.setScalar(0.85 + t * 0.15);
-                            if (M.sigil2) {
-                                M.sigil2.rotation.z -= dt * (0.4 + t * 1.6);
-                                M.sigil2.material.opacity = (0.12 + t * 0.4) * late;
-                            }
-                            M.closer.scale.setScalar(2.2 - t * 1.2);
-                            M.closer.material.opacity = 0.15 + t * 0.8;
-                        }
+                        if (b.ring) this.animateReticle(b.ring, t, b.flightTimer, dt);
                         if (b.shadow) {
                             b.shadow.scale.setScalar(0.25 + t * 0.85);
                         }
@@ -5125,9 +5606,9 @@
 
                         b.mesh.position.x += b.vx * dt;
                         b.mesh.position.z += (b.vz - this.scrollSpeed) * dt;
-                        if (b.mesh.position.x < -4.5 || b.mesh.position.x > 4.5) {
+                        if (b.mesh.position.x < -6.5 || b.mesh.position.x > 4.5) {
                             b.vx *= -0.75;
-                            b.mesh.position.x = Math.max(-4.5, Math.min(4.5, b.mesh.position.x));
+                            b.mesh.position.x = Math.max(-6.5, Math.min(4.5, b.mesh.position.x));
                         }
 
                         b.vx *= Math.pow(0.68, dt);
@@ -5159,7 +5640,7 @@
                                 b.hitCooldowns.set(e, this.elapsed);
                                 const pushNx = dist > 0.01 ? dx / dist : 0;
                                 const pushNz = dist > 0.01 ? dz / dist : 1;
-                                e.mesh.position.x = Math.max(-4.8, Math.min(4.8, e.mesh.position.x + pushNx * 1.9));
+                                e.mesh.position.x = Math.max(-6.8, Math.min(4.8, e.mesh.position.x + pushNx * 1.9));
                                 e.mesh.position.z += pushNz * 1.9;
                                 e.stun = 0.8;
                                 this.damageEnemy(e, b.shoved && this.player.siegebreaker ? 72 : 24, 'boulder');
@@ -5188,7 +5669,7 @@
                                 }
                             } else {
                                 // Keep the boulder from passing through the knight
-                                b.mesh.position.x = Math.max(-4.5, Math.min(4.5, this.player.x - nX * contactDist));
+                                b.mesh.position.x = Math.max(-6.5, Math.min(4.5, this.player.x - nX * contactDist));
                                 b.mesh.position.z = this.player.z - nZ * contactDist;
 
                                 const lastNudge = b.hitCooldowns.has('nudge') ? b.hitCooldowns.get('nudge') : -10;
@@ -5405,7 +5886,7 @@
                 }
 
                 // Smooth Isometric Camera Follow + Screen Shake
-                const targetCamX = this.baseCamOffset.x + this.camAim.x + this.player.x * 0.45;
+                const targetCamX = this.baseCamOffset.x + this.camAim.x + this.player.x * 0.6;
                 const targetCamZ = this.baseCamOffset.z + this.camAim.z + this.player.z * 0.55;
                 this.camera.position.x += (targetCamX - this.camera.position.x) * 6 * dt;
                 this.camera.position.z += (targetCamZ - this.camera.position.z) * 6 * dt;
@@ -5416,7 +5897,7 @@
                     this.camera.position.x += (Math.random() - 0.5) * this.shakeIntensity;
                     this.camera.position.y += (Math.random() - 0.5) * this.shakeIntensity;
                 }
-                this.camera.lookAt(this.camAim.x + this.player.x * 0.45, 0, this.camAim.z + this.player.z * 0.55);
+                this.camera.lookAt(this.camAim.x + this.player.x * 0.6, 0, this.camAim.z + this.player.z * 0.55);
                 this.updateBackdrop(dt, scrollSpeed);
                 this.updateFlashLights(dt);
                 this.updateAtmosphere(dt);
@@ -5428,7 +5909,7 @@
                 this.curbTopMat.normalMap.offset.y = this.curbTopMat.map.offset.y;
 
                 // Shadows follow the action
-                const shX = this.camAim.x + this.player.x * 0.45;
+                const shX = this.camAim.x + this.player.x * 0.6;
                 const shZ = this.camAim.z + this.player.z * 0.55;
                 this.dirLight.position.set(shX + 14, 24, shZ + 12);
                 this.dirLight.target.position.set(shX, 0, shZ);
@@ -5574,7 +6055,7 @@
                 let best = null;
                 let bestScore = -Infinity;
                 for (const e of this.enemies) {
-                    if (e.dead) continue;
+                    if (e.dead || !e.revealed) continue;
                     const d = Math.hypot(e.mesh.position.x - P.x, e.mesh.position.z - P.z);
                     if (d > WEAPONS.bow.range) continue;
                     let score = -d * 0.35;
@@ -5596,12 +6077,12 @@
                 let best = null;
                 let bestScore = -Infinity;
                 for (const e of this.enemies) {
-                    if (e.dead) continue;
+                    if (e.dead || !e.revealed) continue;
                     const d = Math.hypot(e.mesh.position.x - P.x, e.mesh.position.z - P.z);
                     if (d > WEAPONS.staff.range) continue;
                     let n = 0;
                     for (const o of this.enemies) {
-                        if (o.dead) continue;
+                        if (o.dead || !o.revealed) continue;
                         if (Math.hypot(o.mesh.position.x - e.mesh.position.x, o.mesh.position.z - e.mesh.position.z) <= splash + o.radius * 0.4) n++;
                     }
                     const score = n * 2 - d * 0.15 + (e.hunting ? 2 : 0);
@@ -5691,7 +6172,7 @@
                         p.mesh.rotation.y = Math.atan2(p.dirX, p.dirZ);
                         p.life -= dt;
                         for (const e of this.enemies) {
-                            if (e.dead || p.hit.has(e)) continue;
+                            if (e.dead || !e.revealed || p.hit.has(e)) continue;
                             if (Math.hypot(e.mesh.position.x - p.mesh.position.x, e.mesh.position.z - p.mesh.position.z) <= e.radius * 0.8 + 0.3) {
                                 p.hit.add(e);
                                 this.damageEnemy(e, p.dmg, 'arrow');
@@ -5831,8 +6312,8 @@
                     else { mx = Math.sin(this.elapsed * 0.8 + e.seed) * 0.45; }
                     if (Math.abs(mx) + Math.abs(mz) > 0.05) {
                         const prevZ = m.z;
-                        m.x = Math.max(-4.8, Math.min(4.8, m.x + mx * e.speed * dt));
-                        m.z = Math.max(-16, m.z + mz * e.speed * dt);
+                        m.x = Math.max(-6.8, Math.min(4.8, m.x + mx * e.speed * dt));
+                        m.z = Math.max(Math.min(-16, m.z), m.z + mz * e.speed * dt);
                         if (barrier) {
                             const lim = barrier.z - barrier.half - e.radius * 0.5;
                             if (prevZ <= lim + 0.25 && m.z > lim) m.z = lim;
@@ -5840,7 +6321,7 @@
                         moving = true;
                     }
                     e.mesh.rotation.y = Math.atan2(dPx, dPz);
-                    if (e.atkCd <= 0 && dP <= 9.5) {
+                    if (e.revealed && e.atkCd <= 0 && dP <= 9.5) {
                         // Usually the knight; sometimes an exposed refugee who's closer
                         let tgt = 'player';
                         if (Math.random() < 0.4) {
@@ -5951,7 +6432,7 @@
                     const d = Math.hypot(ex, ez);
                     if (d <= R + e.radius * 0.5) {
                         if (d > 0.05 && e.type !== 'giant') {
-                            e.mesh.position.x = Math.max(-4.8, Math.min(4.8, e.mesh.position.x + (ex / d) * 1.4));
+                            e.mesh.position.x = Math.max(-6.8, Math.min(4.8, e.mesh.position.x + (ex / d) * 1.4));
                             e.mesh.position.z += (ez / d) * 1.4;
                             e.stun = Math.max(e.stun, 0.6);
                         }
@@ -5995,9 +6476,9 @@
                 [...this.wallMats, this.roofMat, this.timberMat, this.wallMat].forEach((m) => { m.userData.shared = true; });
 
                 const ev = {
-                    type, def, z: 16.5, zoneX: type === 'miner' ? -2.6 : -3.0, radius: 1.75,
+                    type, def, z: 16.5, zoneX: type === 'miner' ? -4.6 : -5.0, radius: 1.75,
                     progress: 0, state: 'approach', holding: false, spawned: 0, trickleT: 0.6, t: 0, doneT: 0,
-                    towerOz: -4.6, towerReleased: false, npcWorking: true
+                    towerOz: -6.6, towerReleased: false, npcWorking: true
                 };
                 const group = new THREE.Group();
                 group.position.z = ev.z;
@@ -6010,14 +6491,14 @@
                     this.belltower.position.z = ev.z + ev.towerOz;
                     this.belltower.visible = true;
                     const kegGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.55, 8);
-                    [[-6.0, ev.towerOz + 1.1], [-5.85, ev.towerOz + 0.45], [-6.25, ev.towerOz + 1.65]].forEach(([x, z]) => {
+                    [[-8, ev.towerOz + 1.1], [-7.85, ev.towerOz + 0.45], [-8.25, ev.towerOz + 1.65]].forEach(([x, z]) => {
                         const keg = new THREE.Mesh(kegGeo, this.timberMat);
                         keg.position.set(x, 0.63, z);
                         keg.castShadow = true;
                         group.add(keg);
                     });
                     const fuse = new THREE.Mesh(this.geo('fuse_glow', () => new THREE.OctahedronGeometry(0.09, 0)), this.glowMat(0xffd060, 1, true));
-                    fuse.position.set(-5.85, 1.0, ev.towerOz + 0.45);
+                    fuse.position.set(-7.85, 1.0, ev.towerOz + 0.45);
                     group.add(fuse);
                     ev.fuse = fuse;
                 } else {
@@ -6085,8 +6566,8 @@
                 const n = def.npc;
                 const { root, rig } = this.buildRefugee({ cloak: n.cloak, child: false, tool: n.tool });
                 this.addContactShadow(root, 1.0);
-                const npc = { mesh: root, rig, hp: 90, maxHp: 90, ox: -5.0, oz: 0.95, workT: 0.5, face: n.face };
-                if (type === 'miner') { npc.ox = -4.9; npc.oz = ev.towerOz + 2.6; }
+                const npc = { mesh: root, rig, hp: 90, maxHp: 90, ox: -7, oz: 0.95, workT: 0.5, face: n.face };
+                if (type === 'miner') { npc.ox = -6.9; npc.oz = ev.towerOz + 2.6; }
                 root.position.set(npc.ox, 0, ev.z + npc.oz);
                 root.rotation.y = n.face === 'street' ? Math.PI / 2 : n.face === 'tower' ? -Math.PI * 0.62 : -Math.PI / 2;
                 npc.hpBar = this.makeHpBar(root, 0.9, 1.95, 0x34d399);
@@ -6102,17 +6583,17 @@
                 const type = ev.type;
                 const emblemKind = EVENT_DEFS[type].emblem;
                 const wall = new THREE.Mesh(new THREE.BoxGeometry(0.7, 3.3, 4.4), this.wallMats[Math.floor(Math.random() * this.wallMats.length)]);
-                wall.position.set(-7.05, 1.65, 0);
+                wall.position.set(-9.05, 1.65, 0);
                 wall.castShadow = true;
                 wall.receiveShadow = true;
                 const eave = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.26, 4.8), this.roofMat);
-                eave.position.set(-6.95, 3.4, 0);
+                eave.position.set(-8.95, 3.4, 0);
                 eave.rotation.z = 0.28;
                 eave.castShadow = true;
                 const frame = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.3, 1.7), this.wallMat);
-                frame.position.set(-6.62, 1.5, 0);
+                frame.position.set(-8.62, 1.5, 0);
                 const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.85, 1.15), this.timberMat);
-                leaf.position.set(-6.46, 1.28, 0);
+                leaf.position.set(-8.46, 1.28, 0);
                 g.add(wall, eave, frame, leaf);
                 ev.doorLeaf = leaf;
                 if (type === 'door') {
@@ -6127,11 +6608,11 @@
                 // Lit windows and an emblem over the door so each place reads at a glance
                 [-1.5, 1.5].forEach((z) => {
                     const win = new THREE.Mesh(this.geo('ev_window', () => new THREE.BoxGeometry(0.06, 0.55, 0.42)), this.glowMat(0xffa040, 1, false));
-                    win.position.set(-6.68, 2.35, z);
+                    win.position.set(-8.68, 2.35, z);
                     g.add(win);
                 });
                 const emblem = new THREE.Group();
-                emblem.position.set(-6.44, 2.85, 0);
+                emblem.position.set(-8.44, 2.85, 0);
                 const box = (w, h, d, c) => {
                     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.glowMat(c, 1, false));
                     emblem.add(m);
@@ -6148,7 +6629,7 @@
                     emblem.add(lamp);
                 }
                 g.add(emblem);
-                this.makeGroundGlow(g, -5.6, 0, 0, 1.6);
+                this.makeGroundGlow(g, -7.6, 0, 0, 1.6);
             }
 
             updateEvent(dt) {
@@ -6180,7 +6661,7 @@
                         npc.workT = npc.face === 'street' ? 1.1 : 0.7;
                         npc.rig.swing = npc.rig.swingMax;
                         if (ev.holding && npc.face !== 'street') {
-                            const sx = npc.face === 'tower' ? -6.0 : -6.3;
+                            const sx = npc.face === 'tower' ? -8 : -8.3;
                             this.spawnBurst(sx, 0.9, npc.mesh.position.z - (npc.face === 'tower' ? 0.6 : 0.3), 0xffc46a, 5, 'spark', { speed: 3 });
                         }
                     }
@@ -6273,10 +6754,10 @@
                 ev.spawned++;
                 const z = ev.z + (Math.random() - 0.5) * 0.9;
                 this.spawnRefugee({
-                    x: -4.4, z, vx: burst ? 2.5 + Math.random() * 2 : 1.6 + Math.random(),
+                    x: -6.4, z, vx: burst ? 2.5 + Math.random() * 2 : 1.6 + Math.random(),
                     child: !!ev.def.child, slow: !!ev.def.slow
                 });
-                this.spawnBurst(-5.2, 0.6, z, 0x8a7d70, 3, 'dust', { size: 1.1, speed: 1.5 });
+                this.spawnBurst(-7.2, 0.6, z, 0x8a7d70, 3, 'dust', { size: 1.1, speed: 1.5 });
             }
 
             completeEvent() {
@@ -6298,9 +6779,9 @@
                 this.player.eventsHeld = (this.player.eventsHeld || 0) + 1;
                 if (def.reward === 'burst') {
                     if (ev.doorLeaf) ev.doorLeaf.visible = false;
-                    this.spawnBurst(-6.3, 1.2, ev.z, 0x4a2c17, 14);
-                    this.spawnBurst(-6.0, 0.8, ev.z, 0x8a7d70, 5, 'dust', { size: 1.6, speed: 3 });
-                    this.flashLight(-5.6, 2, ev.z, 0xffb060, 4, 0.4);
+                    this.spawnBurst(-8.3, 1.2, ev.z, 0x4a2c17, 14);
+                    this.spawnBurst(-8, 0.8, ev.z, 0x8a7d70, 5, 'dust', { size: 1.6, speed: 3 });
+                    this.flashLight(-7.6, 2, ev.z, 0xffb060, 4, 0.4);
                     sound.playImpact(true);
                     this.addScreenShake(0.18, 0.2);
                     for (let i = 0; i < def.count; i++) this.spawnEventRefugee(ev, true);
@@ -6342,7 +6823,7 @@
                 }
                 npc.mesh.rotation.y = 0;
                 npc.rig.swing = 0;
-                this.refugees.push({ mesh: npc.mesh, rig: npc.rig, baseSpeed: 2.5, hp: Math.min(25, npc.hp), vx: 1.5, vz: 0 });
+                this.refugees.push({ mesh: npc.mesh, rig: npc.rig, baseSpeed: 2.5, hp: Math.min(35, npc.hp), vx: 1.5, vz: 0 });
             }
 
             clearEvent() {
@@ -6494,10 +6975,11 @@
                 const h = this.frame.clientHeight || 750;
                 const aspect = w / h;
                 const frustumSize = 20.5;
+                const lift = 2.2; // slides the street up the screen, leaving thumb room bottom-right
                 this.camera.left = (-frustumSize * aspect) / 2;
                 this.camera.right = (frustumSize * aspect) / 2;
-                this.camera.top = frustumSize / 2;
-                this.camera.bottom = -frustumSize / 2;
+                this.camera.top = frustumSize / 2 - lift;
+                this.camera.bottom = -frustumSize / 2 - lift;
                 this.camera.updateProjectionMatrix();
                 this.renderer.setSize(w, h);
                 this.resizePost();
