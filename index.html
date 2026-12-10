@@ -167,6 +167,62 @@
             color: #fee2e2;
             font-size: 12px;
         }
+        /* --- Book of Fates & chronicle notes --- */
+        .scroll-y { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+        .scroll-y, .scroll-y * { touch-action: pan-y; }
+        .lore-open-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            margin-top: 10px; padding: 7px 14px; border-radius: 9999px;
+            background: rgba(28, 25, 23, 0.85); border: 1px solid rgba(245, 158, 11, 0.55);
+            color: #fde68a; font-family: 'Cinzel', serif; font-weight: 700; font-size: 12px; letter-spacing: 0.06em;
+            transition: transform 0.08s ease;
+        }
+        .lore-open-btn:active { transform: scale(0.95); }
+        .lore-open-btn .lore-btn-count { font-family: 'Inter', sans-serif; font-weight: 600; font-size: 10.5px; color: #d6d3d1; letter-spacing: 0; }
+        .lore-open-btn .lore-new { font-family: 'Inter', sans-serif; font-size: 9.5px; font-weight: 700; color: #1c1917; background: #fbbf24; border-radius: 9999px; padding: 1px 6px; letter-spacing: 0.04em; }
+        .end-notes { margin-top: -6px; display: flex; flex-direction: column; gap: 4px; }
+        .end-notes p { font-size: 11.5px; line-height: 1.4; color: #44403c; font-weight: 600; padding-left: 14px; position: relative; }
+        .end-notes p::before { content: '✦'; position: absolute; left: 0; color: #92400e; font-size: 9px; top: 2px; }
+        .end-lore-btn {
+            width: 100%; padding: 9px; border-radius: 14px; background: transparent;
+            border: 1px solid rgba(120, 53, 15, 0.45); color: #78350f;
+            font-family: 'Cinzel', serif; font-weight: 700; font-size: 12.5px; letter-spacing: 0.05em; margin-top: -6px;
+        }
+        .end-lore-btn:active { transform: scale(0.97); }
+        #screen-lore { background: rgba(12, 10, 9, 0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: flex; flex-direction: column; }
+        #screen-lore.hidden { display: none; }
+        .lore-head { padding: max(18px, env(safe-area-inset-top)) 20px 12px; text-align: center; border-bottom: 1px solid rgba(120, 53, 15, 0.5); position: relative; }
+        .lore-head h2 { font-family: 'Cinzel', serif; font-weight: 800; font-size: 24px; color: #fef3c7; margin: 2px 0 0; }
+        .lore-head .lore-kicker { font-size: 10px; text-transform: uppercase; letter-spacing: 0.3em; color: rgba(251, 191, 36, 0.85); font-weight: 600; }
+        .lore-head #lore-count { font-size: 11px; color: #a8a29e; margin-top: 3px; font-weight: 600; }
+        .lore-close {
+            position: absolute; right: 14px; top: max(14px, env(safe-area-inset-top)); width: 34px; height: 34px; border-radius: 9999px;
+            background: rgba(41, 37, 36, 0.9); border: 1px solid rgba(180, 83, 9, 0.6); color: #fde68a; font-size: 16px; line-height: 1;
+        }
+        #lore-list { flex: 1; padding: 14px 16px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+        .lore-card {
+            position: relative; flex-shrink: 0;
+            background: linear-gradient(180deg, #f3e8d2 0%, #e4d1ae 100%); color: #261b12;
+            border: 1.5px solid #8c6239; border-radius: 16px; padding: 12px 14px 12px 44px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6), inset 0 0 22px rgba(139, 90, 43, 0.22);
+        }
+        .lore-card.fresh { box-shadow: 0 0 0 2px #fbbf24, 0 0 24px rgba(251, 191, 36, 0.55), inset 0 0 22px rgba(139, 90, 43, 0.22); }
+        .lore-card.locked { background: rgba(28, 25, 23, 0.85); border: 1px dashed rgba(120, 113, 108, 0.6); color: #a8a29e; box-shadow: none; }
+        .lore-num { position: absolute; left: 12px; top: 13px; width: 22px; text-align: center; font-family: 'Cinzel', serif; font-weight: 800; font-size: 11px; color: #92400e; }
+        .lore-card.locked .lore-num { color: #57534e; }
+        .lore-sub { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.14em; font-weight: 700; color: #92400e; }
+        .lore-title { font-family: 'Cinzel', serif; font-weight: 800; font-size: 16px; color: #1c1917; line-height: 1.2; }
+        .lore-card.locked .lore-title { color: #78716c; letter-spacing: 0.2em; font-size: 14px; }
+        .lore-hint { font-size: 11.5px; font-style: italic; color: #a8a29e; margin-top: 3px; }
+        .lore-text { font-size: 12px; line-height: 1.5; font-style: italic; color: #3f2e20; margin: 6px 0 0; font-weight: 500; }
+        .lore-meta { font-size: 10.5px; font-weight: 700; color: #78350f; margin-top: 7px; }
+        .lore-last { margin-top: 6px; border-top: 1px solid rgba(120, 53, 15, 0.25); padding-top: 6px; }
+        .lore-last summary { font-size: 10.5px; font-weight: 700; color: #57534e; cursor: pointer; list-style: none; }
+        .lore-last summary::-webkit-details-marker { display: none; }
+        .lore-last summary::before { content: '▸ '; color: #92400e; }
+        .lore-last[open] summary::before { content: '▾ '; }
+        .lore-last p { font-size: 11.5px; line-height: 1.45; color: #292524; margin: 5px 0 0; }
+        .lore-last p.lore-note { font-size: 11px; color: #57534e; font-weight: 600; }
     </style>
     <!-- Tailwind CSS v3, precompiled with only the classes this game uses (replaces the dev-only CDN script).
          To rebuild after changing classes: npx tailwindcss -i in.css --content "Fall of Caer Velyn.html" --minify -->
@@ -324,7 +380,7 @@
                 </div>
                 <div class="flex items-start gap-2.5">
                     <span class="text-rose-400 font-bold text-sm">📜</span>
-                    <p class="text-xs text-stone-200"><strong class="text-rose-300">4 Fates Written in Ash:</strong> How you fall shapes the final chronicle of Caer Velyn.</p>
+                    <p class="text-xs text-stone-200"><strong class="text-rose-300"><span id="start-fate-total">17</span> Fates Written in Ash:</strong> How you fall shapes the final chronicle of Caer Velyn.</p>
                 </div>
             </div>
 
@@ -334,7 +390,7 @@
                 </button>
                 <div class="mt-2.5 text-[11px] text-stone-400">Drag to move • Double-flick to roll • Bash • Swap weapons</div>
                 <div id="start-best" class="mt-1.5 text-[11px] font-semibold text-amber-300/80"></div>
-                <div id="start-fates" class="mt-2"></div>
+                <button id="btn-lore" class="lore-open-btn">📜 Book of Fates <span id="lore-btn-count" class="lore-btn-count"></span><span id="lore-btn-new" class="lore-new hidden">NEW</span></button>
             </div>
         </div>
 
@@ -364,7 +420,8 @@
         </div>
 
         <!-- NARRATIVE ENDING CHRONICLE SCREEN -->
-        <div id="screen-end" class="hidden absolute inset-0 z-40 bg-stone-950/90 backdrop-blur-md flex flex-col justify-center p-5">
+        <div id="screen-end" class="hidden absolute inset-0 z-40 bg-stone-950/90 backdrop-blur-md flex flex-col p-5 scroll-y">
+            <div style="margin: auto 0;">
             <div class="parchment-card rounded-3xl p-6 flex flex-col gap-4">
                 <div class="text-center border-b border-amber-900/30 pb-3">
                     <div id="end-subtitle" class="text-[11px] uppercase tracking-widest font-bold text-amber-900">Chronicle of the Fall</div>
@@ -374,6 +431,7 @@
                 <p id="end-story" class="text-sm text-stone-800 leading-relaxed font-medium italic">
                     Story text goes here...
                 </p>
+                <div id="end-notes" class="end-notes"></div>
 
                 <div class="grid grid-cols-4 gap-1.5 bg-amber-950/10 rounded-2xl p-3 border border-amber-900/20 text-center">
                     <div>
@@ -401,7 +459,20 @@
                 <button id="btn-restart" class="w-full py-3.5 rounded-2xl bg-stone-900 text-amber-200 font-cinzel font-bold text-base tracking-wider shadow-lg border border-amber-700/50 active:scale-95 transition-transform">
                     STAND THE WALL AGAIN
                 </button>
+                <button id="btn-end-lore" class="end-lore-btn">📜 Read the Book of Fates</button>
             </div>
+            </div>
+        </div>
+
+        <!-- BOOK OF FATES: every ending found so far, with hints for the rest -->
+        <div id="screen-lore" class="hidden absolute inset-0 z-50">
+            <div class="lore-head">
+                <div class="lore-kicker">The Chronicle of Caer Velyn</div>
+                <h2>Book of Fates</h2>
+                <div id="lore-count"></div>
+                <button id="btn-lore-close" class="lore-close" aria-label="Close">✕</button>
+            </div>
+            <div id="lore-list" class="scroll-y"></div>
         </div>
     </div>
 
@@ -742,11 +813,157 @@
         };
         const FOE_ORDER = ['gorbling', 'archer', 'leerlaffer', 'sapper', 'troll', 'giant'];
 
-        const ENDING_TITLES = {
-            GIANT_BANE: "The Giant's Bane",
-            SOUTH_GATE_STAND: 'Outside the South Gate',
-            BUILDING_COLLAPSE: 'Buried Beneath the Belltower',
-            OVERRUN_STREETS: 'Fallen on the Cobblestones'
+        /**
+         * FATES — every way the rearguard can fall. Order here is the order of the Book of Fates.
+         *   hint:  shown in the Book while the fate is still unwritten
+         *   lore:  the Book's entry once it has been written
+         *   story: this run's chronicle, built from what actually happened (see buildFateContext)
+         */
+        const FATES = [
+            {
+                key: 'SHORTEST_WATCH', title: 'The Shortest Watch', subtitle: 'A Footnote in the Chronicle',
+                hint: 'Fall before the first bell has finished tolling.',
+                lore: `Not every rearguard becomes a legend. Some are only the first. The Market Quarter remembers this one as a shout, a flash of royal blue between the stalls, and then the sound of the horde moving on. The scribes gave them one line. They underlined it.`,
+                story: (c) => `You had barely drawn steel ${c.place} when the horde closed over you—${c.clock} into the retreat, and the city's last watch was already over. ` +
+                    (c.saved > 0 ? `Even so, ${c.many('refugee')} slipped south through the gap you made. Brief, but not for nothing.` : `The horde did not slow. Caer Velyn's fall had only just begun.`)
+            },
+            {
+                key: 'OVERRUN_STREETS', title: 'Fallen on the Cobblestones', subtitle: 'Song of the Rearguard',
+                hint: 'Fall to the common blades of the horde.',
+                lore: `Most of the rearguard died this way, and the songs remember them least: no titan, no tower, only the press of the horde and a shield arm that finally tired. The scribes of the southern hills kept a ledger of these names. It runs to forty pages, and every one is still read aloud on the anniversary.`,
+                story: (c) => `${c.Place}, in the smoke-choked lanes, your shield finally splintered beneath the weight of the horde—${c.foeA} landing the last blow. ` +
+                    (c.saved > 0
+                        ? `Yet every heartbeat you bought with steel let ${c.many('refugee')} reach the South Gate alive. Caer Velyn fell, but its people endure.`
+                        : `No refugee reached the gate behind you. Caer Velyn fell in silence, and its streets kept the names of the dead.`)
+            },
+            {
+                key: 'ARROWS', title: 'Feathered by Gorbling Bows', subtitle: 'The Red Line',
+                hint: 'Let the red line find you.',
+                lore: `Gorbling archers fletched their shafts with crow feathers and, when the crows ran out, their own hair. Their aim was poor. But there were very many of them, and the rearguard was a single, slow-moving target in bright blue.`,
+                story: (c) => `The archers found their range ${c.place}. You turned the first volleys on your shield, but the shafts kept coming, and at last one found the seam beneath your pauldron. ` +
+                    (c.saved > 0 ? `You stayed on your feet long enough for ${c.many('citizen')} to run out of bowshot.` : `You fell with your face toward the gate, and no one was left to see it.`)
+            },
+            {
+                key: 'LEERLAFFER', title: 'Run Down by the Pack', subtitle: 'The Laughing Hunt',
+                hint: 'Let the laughing hunters catch you.',
+                lore: `Leerlaffers laugh when they hunt—a wet, delighted sound that carried across the burning quarters. They prefer the slow and the wounded, and they always come in pairs. For years afterward, the survivors in the hills could not hear laughter without reaching for a blade.`,
+                story: (c) => `The pack had been circling ${c.place} all along, laughing. When your stride finally faltered, they came in low from both sides at once. ` +
+                    (c.saved > 0 ? `They had been hunting the stragglers. They got you instead, and ${c.many('straggler')} lived because of it.` : `There were no stragglers left for them to chase, so they chased you.`)
+            },
+            {
+                key: 'TROLL', title: "In the Troll's Grip", subtitle: 'A Debt Paid in Bone',
+                hint: 'Trade blows with something that does not tire.',
+                lore: `Trolls feel no pain until the following day. The one that killed a knight of Caer Velyn is said to have woken the next morning, felt every sword-cut at once, and wept for an hour. Then it went looking for breakfast.`,
+                story: (c) => `You stood toe-to-toe with a troll ${c.place}, and for a while the cobbles rang with your steel. But trolls do not tire, and knights do. ` +
+                    (c.saved > 0 ? `When its fist finally came down, ${c.many('refugee')} ${c.were} already beyond its reach.` : `When its fist finally came down, the street behind you was empty.`)
+            },
+            {
+                key: 'GIANT_CRUSHED', title: "Beneath the Titan's Heel", subtitle: 'The Hired Colossus',
+                hint: 'Let a Siege Giant finish what it starts.',
+                lore: `The siege giants were never of the horde. They were hired, paid in the gold of the cities that fell before Caer Velyn. One did not ask a giant whom it fought for. It fought for the next city's gold, and it never missed a payday.`,
+                story: (c) => `A Siege Giant strode ${c.place} like a tower that had learned to walk. You hewed at its knees until it noticed you—and then it simply stepped forward. ` +
+                    (c.saved > 0 ? `It took the giant three strides to cross the ground you had held. In that time, ${c.many('citizen')} reached the hills.` : `The ground shook once, and the rearguard was done.`)
+            },
+            {
+                key: 'GIANT_BANE', title: "The Giant's Bane", subtitle: 'Tale of the Titan-Slayer',
+                hint: 'Fell a titan, and fall soon after.',
+                lore: `Only a handful of knights ever brought down a Siege Giant, and none of them walked away from it. The trick, the old soldiers said, was not killing the giant. It was what came running through the gap it left.`,
+                story: (c) => `Wounded and bleeding ${c.place}, you drove your greatsword through the heart of a towering Siege Giant${c.giants > 1 ? `—the ${c.ordinal(c.giants)} to fall by your hand` : ''}. As the colossus toppled, it blocked the narrow avenue. ` +
+                    (c.saved > 0
+                        ? `It bought precious minutes for ${c.many('citizen')} to vanish into the southern hills before the horde claimed your life.`
+                        : `No one was left to flee through the gap it bought—but the horde will remember the knight who felled a titan.`)
+            },
+            {
+                key: 'SIEGE_FIRE', title: 'Struck by Siege Fire', subtitle: 'The Sigil Burns',
+                hint: 'Stand where the sigil burns, and do not step aside.',
+                lore: `The horde's catapults were crewed by gorblings who could not count, so they aimed at whatever still moved. On the last day of Caer Velyn, the thing that moved the most was the rearguard.`,
+                story: (c) => `The burning sigil closed around you ${c.place}, and you did not step aside in time. The siege stone came down out of the smoke, and the cobbles where you stood became a crater. ` +
+                    (c.saved > 0 ? `The catapult crews cheered. They never learned that ${c.many('refugee')} had slipped past while they were aiming at you.` : `The catapult crews cheered, and swung their arms toward the gate.`)
+            },
+            {
+                key: 'OWN_BOULDER', title: 'The Stone Would Not Yield', subtitle: 'A Comedy in One Act',
+                hint: 'Shove the siege stones one time too many.',
+                lore: `A knight's shoulder against a catapult stone makes a fine verse in a song. The songs do not say how many times it works before it doesn't. The minstrels of the southern hills, who are cruel, tell this one at weddings.`,
+                story: (c) => `You had shouldered the siege stones aside all down the avenue, and ${c.place} you shoved one more for luck. It shoved back. ` +
+                    (c.saved > 0 ? `The ${c.saved === 1 ? 'one refugee you saved never stops telling' : `${c.saved} refugees you saved never stop telling`} the story, mostly with love.` : `The horde found you pinned and unamused.`)
+            },
+            {
+                key: 'BURNING_STREETS', title: 'The Street Became Fire', subtitle: 'Eleven Days of Burning',
+                hint: 'Linger in the burning breach.',
+                lore: `The fire-pots split the old drains beneath the avenue, and the oil of three foundries ran burning through the streets. Some say the cobbles of Caer Velyn burned for nine days. The scribes, who counted, say eleven.`,
+                story: (c) => `The breach opened ${c.place} and the street itself caught fire. You fought on with the flames at your greaves until the smoke took your breath and the heat took the rest. ` +
+                    (c.saved > 0 ? `The fire held the horde back too—long enough for ${c.many('citizen')} to reach the gate.` : `The fire burned on long after the rearguard was gone.`)
+            },
+            {
+                key: 'SAPPER_BLAST', title: "The Sapper's Due", subtitle: 'A Short Fuse',
+                hint: 'Stand close to a lit fuse.',
+                lore: `Sappers were the horde's lowest caste: handed a keg, a torch and a direction. That so few of them lived to be promoted never seemed to discourage the next one in line.`,
+                story: (c) => `A sapper reached you ${c.place} with its fuse already spitting. You saw it too late, and the street went white. ` +
+                    (c.saved > 0 ? `The blast took the sapper too. The horde lost a keg and a soldier, and ${c.many('refugee')} got away.` : `The blast took the sapper too, which the horde considered a fair trade.`)
+            },
+            {
+                key: 'FALLING_BATTLEMENTS', title: 'Beneath the Battlements', subtitle: 'Stone Upon Stone',
+                hint: 'Do not look up when the castle sheds its stones.',
+                lore: `Caer Velyn's walls were raised by the Old Kings without mortar: stone set on stone by craft alone. When the siege engines shook them, the battlements came down not in a rush but block by block, like a city counting its last hours.`,
+                story: (c) => `The castle above you shed its battlements one block at a time, and ${c.place} one of them found you. The Old Kings' stone was as heavy as the day it was cut. ` +
+                    (c.saved > 0 ? `${c.many('refugee', true)} passed beneath those same walls and lived.` : `It came to rest where you fell, and served as your marker.`)
+            },
+            {
+                key: 'BUILDING_COLLAPSE', title: 'Buried Beneath the Belltower', subtitle: 'Epitaph in Ash & Stone',
+                hint: 'Stand beneath the bells when the stone gives way.',
+                lore: `The belltowers of Caer Velyn rang the hours for four hundred years. When siege fire brought them down, each one tolled once as it fell. The people in the hills counted the tolls, and knew which streets were lost.`,
+                story: (c) => `Relentless siege fire shattered the ancient masonry towering over ${c.theDistrict}. ` +
+                    (c.saved > 0
+                        ? `Pushing a final cluster of terrified townsfolk clear of the falling timbers, you were entombed beneath the collapsing belltower—sealing the road behind ${c.many('survivor')}.`
+                        : `The belltower came down upon you, and its bronze bell tolled once more as the stones buried the last rearguard of the city.`)
+            },
+            {
+                key: 'DRAGONFIRE', title: 'Ash on the Wind', subtitle: 'The Drake Does Not Choose',
+                hint: 'Ignore the countdown written across the street.',
+                lore: `The horde did not tame the drake. They woke it, and it hated everything in the valley equally. Where its line of fire crossed the avenue, the cobbles glassed over. The street still shines there today, and nothing will grow between the stones.`,
+                story: (c) => `The drake's shadow crossed ${c.theDistrict}, and the countdown burned on the cobbles—three, two, one. You were still standing on the line when the fire came. ` +
+                    (c.saved > 0 ? `When the ash settled, ${c.many('refugee')} ${c.were} already safe beyond the walls, and the wind carried what was left of you after them.` : `When the ash settled, there was nothing left to bury, and no one left to bury it.`)
+            },
+            {
+                key: 'HOLDING_GROUND', title: 'The Ring Unbroken', subtitle: 'Where the Standard Stood',
+                hint: 'Die with your standard planted.',
+                lore: `Where the rearguard planted the standard, they did not leave it. The townsfolk who returned after the war found the pole still standing in a ring of scorched stone, and built their first new house around it.`,
+                story: (c) => `You planted the standard ${c.eventPlace} and swore not to leave the ring. You kept that oath to the end. ` +
+                    (c.saved > 0 ? `The ${c.saved === 1 ? 'one soul' : `${c.saved} souls`} who made it south remember the knight who would not step back.` : `No one made it out, but the horde paid for every step of that ground.`)
+            },
+            {
+                key: 'OATH_SPENT', title: 'The Second Death', subtitle: 'The Oath Fulfilled',
+                hint: 'Refuse death once. It will return.',
+                lore: `The Last Oath is old magic. It holds a soul to its body exactly once, the way a man holds a door against a storm. The storm does not leave. It waits outside, patient, until the door opens again.`,
+                story: (c) => `The horde had already killed you once ${c.place}, and you had refused to fall. The Last Oath held you up for a while longer. It does not hold twice. ` +
+                    (c.saved > 0 ? `In that borrowed time, ${c.many('refugee')} found the road south.` : `The borrowed time was spent, and the debt was paid in full.`)
+            },
+            {
+                key: 'SOUTH_GATE_STAND', title: 'Outside the South Gate', subtitle: 'Chronicle of the Threshold',
+                hint: 'Reach the South Gate, and fall there.',
+                lore: `The South Gate's chains were cut from the inside, by order, when the last refugee was through. Whoever was still outside stayed outside. The gate has never been rehung; the arch stands open on the hill to this day.`,
+                story: (c) => `You held the iron portcullis until the final stragglers slipped past the threshold. With the gate chains severed behind you, you stood alone outside the walls of Caer Velyn—facing an endless sea of torches and iron` +
+                    (c.saved > 0 ? ` so ${c.saved === 1 ? 'one soul' : `${c.saved} souls`} could escape into the night.` : `, though none were left alive to escape.`)
+            }
+        ];
+        const FATE_BY_KEY = Object.fromEntries(FATES.map((f) => [f.key, f]));
+        const ENDING_TITLES = Object.fromEntries(FATES.map((f) => [f.key, f.title]));
+        // 'The Barred Door' -> 'the Barred Door', 'Chapel of the Dawn' -> 'the Chapel of the Dawn'
+        const fateSiteName = (t) => (/^The /.test(t) ? t.replace(/^The /, 'the ') : /^St\.|^St /.test(t) ? t : `the ${t}`);
+        // Where each district's deaths happen, for the chronicles
+        const DISTRICT_PLACES = [
+            'among the overturned stalls of the Market Quarter',
+            'on the blood-slick Temple Steps',
+            'between the cold forges of Foundry Alley',
+            'out on the open Grand Causeway',
+            'in the shadow of the South Gate'
+        ];
+        // Which fate a killing blow earns, by what struck it (context fates are checked first in resolveFate)
+        const CAUSE_FATES = {
+            archer: 'ARROWS', leerlaffer: 'LEERLAFFER', troll: 'TROLL', giant: 'GIANT_CRUSHED',
+            catapult: 'SIEGE_FIRE', boulder_nudge: 'OWN_BOULDER', fire: 'BURNING_STREETS',
+            blast: 'SAPPER_BLAST', chunk: 'FALLING_BATTLEMENTS',
+            collapse: 'BUILDING_COLLAPSE', dragon: 'DRAGONFIRE'
         };
 
         /**
@@ -799,8 +1016,8 @@
             {
                 id: 'shepherd_aura', icon: '🏮', rarity: 'common', max: 3,
                 title: 'Shepherd of Caer Velyn',
-                desc: 'Refugees run 35% faster & each rescue heals +10 more HP',
-                apply: (p) => { p.refugeeSpeedMult += 0.35; p.rescueHeal += 10; }
+                desc: 'Refugees run 10% faster & each rescue heals +10 more HP',
+                apply: (p) => { p.refugeeSpeedMult += 0.1; p.rescueHeal += 10; }
             },
             {
                 id: 'iron_bulwark', icon: '🪖', rarity: 'rare', max: 3,
@@ -839,7 +1056,7 @@
             {
                 id: 'rally_cry', icon: '📣', rarity: 'rare', unique: true,
                 title: 'Rally Cry',
-                desc: 'Refugees within 4.5 m of you sprint 50% faster',
+                desc: 'Refugees within 4.5 m of you sprint 15% faster',
                 apply: (p) => { p.rallyAura = true; }
             },
             {
@@ -902,6 +1119,29 @@
             staff: { icon: '🔮', label: 'STAFF', range: 8.5, cd: 1.25, mult: 0.6, splash: 1.45 }
         };
         const WEAPON_ORDER = ['sword', 'bow', 'staff'];
+        /**
+         * When each new kind of foe may first appear (seconds into a run). Spaced ~50% wider than
+         * the original 20 / 45 / 65 / 100 pacing. Trolls arrive just ahead of giants, and the first
+         * giant never comes before a troll has been met.
+         */
+        const FOE_INTRO = { archer: 30, leerlaffer: 68, sapper: 98, troll: 120, giant: 150 };
+        const EVENT_PARK_Z = -2.5;      // an open hold site stops drifting north here
+        const EVENT_ABANDON_T = 40;     // seconds an open site can go unheld before the horde overruns it
+
+        /**
+         * Field layout. The street is centred on x = -1; FIELD_PAD widens it equally on both
+         * sides (far side -x, camera side +x). VIEW_SIZE is the camera's ortho frustum height:
+         * larger = camera backed off further, so more street and more of the parallax city shows.
+         */
+        const FIELD_PAD = 2.75; // road 13 → 18.5 wide
+        const FAR = -FIELD_PAD;   // shift for anything on the far (-x) side of the street
+        const NEAR = FIELD_PAD;   // shift for anything on the camera (+x) side
+        const X_MIN = -6.8 + FAR, X_MAX = 4.8 + NEAR;   // where the knight and the horde can walk
+        const R_MIN = -6.5 + FAR, R_MAX = 4.5 + NEAR;   // refugees and rolling boulders
+        const T_MIN = -6.4 + FAR, T_MAX = 4.4 + NEAR;   // where siege fire may land
+        const ROAD_W = 13 + FIELD_PAD * 2;
+        const VIEW_SIZE = 23.5;   // was 20.5
+        const VIEW_LIFT = 2.2 * VIEW_SIZE / 20.5; // keeps the street sliding up the screen for thumb room
 
         /**
          * "Hold the ground" events met along the retreat. Standing in the ring halts the retreat.
@@ -968,8 +1208,8 @@
                 this.scene.fog = new THREE.FogExp2(0x1b130e, 0.018);
 
                 const aspect = (this.frame.clientWidth || 400) / (this.frame.clientHeight || 750);
-                const frustumSize = 20.5;
-                const lift = 2.2; // slides the street up the screen, leaving thumb room bottom-right
+                const frustumSize = VIEW_SIZE;
+                const lift = VIEW_LIFT; // slides the street up the screen, leaving thumb room bottom-right
                 this.camera = new THREE.OrthographicCamera(
                     (-frustumSize * aspect) / 2,
                     (frustumSize * aspect) / 2,
@@ -1012,7 +1252,7 @@
                 this.dirLight.shadow.normalBias = 0.02;
                 this.dirLight.shadow.camera.near = 2;
                 this.dirLight.shadow.camera.far = 65;
-                const d = 14; // tighter frustum that follows the action = crisper shadows
+                const d = 16; // tighter frustum that follows the action = crisper shadows
                 this.dirLight.shadow.camera.left = -d;
                 this.dirLight.shadow.camera.right = d;
                 this.dirLight.shadow.camera.top = d;
@@ -1036,7 +1276,7 @@
 
                 // Game State
                 this.state = 'MENU';
-                this.baseScrollSpeed = 1.65; // how fast the street slides north as the rearguard falls back
+                this.baseScrollSpeed = 1.2; // how fast the street slides north as the rearguard falls back (was 1.65)
                 this.scrollSpeed = this.baseScrollSpeed; // eases to 0 while the knight holds the ground
                 this.projectiles = [];
                 this.pendingBlasts = [];
@@ -1106,8 +1346,8 @@
 
             buildEnvironment() {
                 // Main Cobblestone Avenue
-                const roadGeo = new THREE.PlaneGeometry(13, 80).translate(-1, 0, 0);
-                for (let i = 0, uv = roadGeo.attributes.uv; i < uv.count; i++) uv.setX(i, uv.getX(i) * 13 / 11); // keep cobbles square
+                const roadGeo = new THREE.PlaneGeometry(ROAD_W, 80).translate(-1, 0, 0);
+                for (let i = 0, uv = roadGeo.attributes.uv; i < uv.count; i++) uv.setX(i, uv.getX(i) * ROAD_W / 11); // keep cobbles square
                 this.roadMat = new THREE.MeshStandardMaterial({
                     color: 0xd0c2b0,
                     map: this.tex.cobble,
@@ -1128,7 +1368,7 @@
                     color: 0x8f8170, map: this.tex.flag, normalMap: this.tex.flagN, roughness: 0.88
                 });
                 // The upper walk is a thin kerb so the road can run further up the screen
-                [[-8.1, 1.2], [6.75, 2.5]].forEach(([x, w]) => {
+                [[-8.1 + FAR, 1.2], [6.75 + NEAR, 2.5]].forEach(([x, w]) => {
                     const curb = new THREE.Mesh(curbGeo, curbMat);
                     curb.scale.x = w / 2.5;
                     curb.position.set(x, 0.175, 0);
@@ -1146,7 +1386,7 @@
 
                 // Southern Escape Threshold Glow (Where refugees reach safety)
                 this.safeZ = 13.6;
-                const safeZoneGeo = new THREE.PlaneGeometry(12.8, 2.6);
+                const safeZoneGeo = new THREE.PlaneGeometry(12.8 + FIELD_PAD * 2, 2.6);
                 this.safeZoneMat = new THREE.MeshBasicMaterial({
                     color: 0x34d399, map: this.tex.strip, transparent: true, opacity: 0.6,
                     blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
@@ -1194,7 +1434,7 @@
                         : new THREE.MeshBasicMaterial({ color: 0x78716c, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
                     const em = new THREE.Mesh(emberGeo, eMat);
                     em.position.set(
-                        (Math.random() - 0.5) * 16,
+                        (Math.random() - 0.5) * 19,
                         0.5 + Math.random() * 8.5,
                         (Math.random() - 0.5) * 28
                     );
@@ -1236,8 +1476,8 @@
 
                 // Pivot sits at the tower's base; rotating it about Z topples the tower across the street (+X)
                 const pivot = new THREE.Group();
-                pivot.position.set(-9.6, 0, 0);
-                const L = 12.6;
+                pivot.position.set(-9.6 + FAR, 0, 0);
+                const L = 12.6 + FIELD_PAD * 2; // still spans the (wider) street when it falls
                 const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.35, L, 8), this.towerMat);
                 shaft.position.y = L / 2;
                 shaft.castShadow = true;
@@ -1268,7 +1508,7 @@
                 this.collapseBandMat = new THREE.MeshBasicMaterial({
                     color: 0xef4444, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false
                 });
-                const band = new THREE.Mesh(new THREE.PlaneGeometry(13, 3.2), this.collapseBandMat);
+                const band = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, 3.2), this.collapseBandMat);
                 band.rotation.x = -Math.PI / 2;
                 band.position.set(-1, 0.075, 0);
                 band.renderOrder = 3;
@@ -1295,7 +1535,7 @@
             spawnFallingChunk() {
                 const radius = 1.2;
                 const dur = 1.6;
-                const x = Math.max(-6.4, Math.min(4.4, this.player.x + (Math.random() - 0.5) * 6));
+                const x = Math.max(T_MIN, Math.min(T_MAX, this.player.x + (Math.random() - 0.5) * 6));
                 const landZ = Math.max(-8, Math.min(this.safeZ - 2, this.player.z + (Math.random() - 0.5) * 6));
                 const z = landZ + this.scrollSpeed * dur; // the mark rides the street north as it falls
 
@@ -1367,14 +1607,14 @@
                         if (c.t < 4.5) {
                             const p = block(this.player.x, this.player.z, 0.35);
                             if (p) {
-                                this.player.x = Math.max(-6.8, Math.min(4.8, p[0]));
+                                this.player.x = Math.max(X_MIN, Math.min(X_MAX, p[0]));
                                 this.player.z = Math.max(-10.5, Math.min(this.safeZ - 0.4, p[1]));
                                 this.playerMesh.position.set(this.player.x, 0, this.player.z);
                             }
                             for (const e of this.enemies) {
                                 if (e.dead) continue;
                                 const q = block(e.mesh.position.x, e.mesh.position.z, e.radius * 0.7);
-                                if (q) { e.mesh.position.x = Math.max(-6.8, Math.min(4.8, q[0])); e.mesh.position.z = q[1]; }
+                                if (q) { e.mesh.position.x = Math.max(X_MIN, Math.min(X_MAX, q[0])); e.mesh.position.z = q[1]; }
                             }
                         } else {
                             c.mesh.position.y = c.restY - (c.t - 4.5) * 0.6;
@@ -1511,8 +1751,8 @@
                 const cz = Math.max(-6, Math.min(this.safeZ - 3, this.player.z + (Math.random() - 0.5) * 3)) + this.scrollSpeed * (warn + burn * 0.5);
                 const slant = (1.5 + Math.random() * 3) * (Math.random() < 0.5 ? -1 : 1);
                 const fromLeft = Math.random() < 0.5;
-                const a = { x: -7.8, z: cz + slant };
-                const b = { x: 5.8, z: cz - slant };
+                const a = { x: -7.8 + FAR, z: cz + slant };
+                const b = { x: 5.8 + NEAR, z: cz - slant };
                 const start = fromLeft ? a : b;
                 const end = fromLeft ? b : a;
                 const L = Math.hypot(end.x - start.x, end.z - start.z);
@@ -1739,7 +1979,7 @@
                 this.rubble.position.set(0, 0, c.z);
                 this.rubble.visible = true;
                 this.rubblePieces.forEach((r, i) => {
-                    const x = -8.5 + (i / (this.rubblePieces.length - 1)) * 14 + (Math.random() - 0.5) * 0.8;
+                    const x = -8.5 + FAR + (i / (this.rubblePieces.length - 1)) * (14 + FIELD_PAD * 2) + (Math.random() - 0.5) * 0.8;
                     r.position.set(x, 0.15 + Math.random() * 0.2, (Math.random() - 0.5) * 2.4);
                     const s = 0.7 + Math.random() * 1.0;
                     r.scale.set(s, s * (0.5 + Math.random() * 0.5), s);
@@ -1752,7 +1992,7 @@
                 this.addScreenShake(0.6, 0.75);
                 this.hitStopTimer = 0.06;
                 this.flashLight(0, 3, c.z, 0xff8a3a, 6, 0.6);
-                for (let x = -7; x <= 5; x += 1.25) {
+                for (let x = -7 + FAR; x <= 5 + NEAR; x += 1.25) {
                     this.spawnBurst(x, 0.4, c.z, 0x6b5e52, 2, 'dust', { size: 2.4, speed: 3 });
                 }
                 this.spawnBurst(0, 0.8, c.z, 0x57534e, 14);
@@ -2375,7 +2615,7 @@
                     blending: THREE.MultiplyBlending, fog: false, toneMapped: false
                 });
                 this.tex.cloud.repeat.set(2.2, 3.2);
-                this.smokeShadow = new THREE.Mesh(new THREE.PlaneGeometry(34, 50), shadowMat);
+                this.smokeShadow = new THREE.Mesh(new THREE.PlaneGeometry(40, 56), shadowMat);
                 this.smokeShadow.rotation.x = -Math.PI / 2;
                 this.smokeShadow.position.y = 0.09;
                 this.smokeShadow.renderOrder = 2;
@@ -2385,7 +2625,7 @@
             buildGatePillars() {
                 const pillarMat = new THREE.MeshStandardMaterial({ color: 0xb0a090, map: this.tex.stone, normalMap: this.tex.stoneN, roughness: 0.88 });
                 const banner = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.8, side: THREE.DoubleSide, emissive: 0x053d34, emissiveIntensity: 0.5 });
-                [-8.1, 7.4].forEach((x) => {
+                [-8.1 + FAR, 7.4 + NEAR].forEach((x) => {
                     const g = new THREE.Group();
                     g.position.set(x, 0, this.safeZ);
                     const shaft = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.4, 1.0), pillarMat);
@@ -2412,7 +2652,7 @@
                 this.smokeSprites.forEach((s) => {
                     s.sp.position.x += s.vx * dt;
                     s.sp.position.z += (s.vz - this.scrollSpeed * 0.5) * dt;
-                    if (s.sp.position.x < cx - 14 || s.sp.position.z < cz - 20) {
+                    if (s.sp.position.x < cx - 16 || s.sp.position.z < cz - 22) {
                         s.sp.position.set(cx + 8 + Math.random() * 6, 4.5 + Math.random() * 3, cz + (Math.random() - 0.2) * 24);
                     }
                 });
@@ -2713,9 +2953,9 @@
                 // The street runs along a ridge: the city falls away in terraces on both sides.
                 // edge = x where the drop begins, dir = which way it falls (-1 far side, +1 camera side)
                 const defs = [
-                    { kind: 'houses', dir: -1, edge: -9.9, y: -3.2, width: 9, spacing: 4.2, speed: 0.6, follow: 0.3, ground: 0x1d1611, maxH: 4.2 },
-                    { kind: 'towers', dir: -1, edge: -18.9, y: -8.5, width: 14, spacing: 7.5, speed: 0.28, follow: 0.6, ground: 0x15100d, last: true },
-                    { kind: 'houses', dir: 1, edge: 11.9, y: -3.6, width: 14, spacing: 3.6, speed: 0.6, follow: 0.3, ground: 0x1d1611, maxH: 2.6, last: true }
+                    { kind: 'houses', dir: -1, edge: -9.9 + FAR, y: -3.2, width: 9, spacing: 4.2, speed: 0.6, follow: 0.3, ground: 0x1d1611, maxH: 4.2 },
+                    { kind: 'towers', dir: -1, edge: -18.9 + FAR, y: -8.5, width: 14, spacing: 7.5, speed: 0.28, follow: 0.6, ground: 0x15100d, last: true },
+                    { kind: 'houses', dir: 1, edge: 11.9 + NEAR, y: -3.6, width: 14, spacing: 3.6, speed: 0.6, follow: 0.3, ground: 0x1d1611, maxH: 2.6, last: true }
                 ];
 
                 defs.forEach((def) => {
@@ -2826,9 +3066,120 @@
 
                     this.backdropLayers.push({ group: layer, chunks, span, ...def });
                 });
+                this.buildTerraceCrowds();
+            }
+
+            // --- TERRACE CROWDS: little knots of townsfolk fleeing this way and that on the lower tiers,
+            // with gorbling packs on their heels. Pure set dressing: they ride the parallax layers.
+            buildTerraceCrowds() {
+                this.terraceCrowds = [];
+                const G = (k, f) => this.geo(k, f);
+                const bodyGeo = G('crowd_body', () => new THREE.CylinderGeometry(0.15, 0.21, 0.46, 6));
+                const headGeo = G('crowd_head', () => new THREE.SphereGeometry(0.14, 6, 5));
+                const skin = new THREE.MeshStandardMaterial({ color: 0xd6b38a, roughness: 0.8 });
+                const folkCloaks = [0xb45309, 0x1e40af, 0x9f1239, 0xd6d3d1, 0x166534, 0x7c2d12].map((c) =>
+                    new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, emissive: c, emissiveIntensity: 0.18 }));
+                const gorbSkin = new THREE.MeshStandardMaterial({ color: 0x6b8e23, roughness: 0.75, emissive: 0x2a3a0a, emissiveIntensity: 0.6 });
+                const gorbHide = new THREE.MeshStandardMaterial({ color: 0x3f2a1a, roughness: 0.9 });
+
+                const makeCrowd = (layer, kind, n, zStart) => {
+                    const g = new THREE.Group();
+                    layer.group.add(g);
+                    const members = [];
+                    for (let i = 0; i < n; i++) {
+                        const m = new THREE.Group();
+                        const body = new THREE.Mesh(bodyGeo, kind === 'folk' ? folkCloaks[(i + n) % folkCloaks.length] : gorbHide);
+                        body.position.y = 0.23;
+                        const head = new THREE.Mesh(headGeo, kind === 'folk' ? skin : gorbSkin);
+                        head.position.y = 0.58;
+                        if (kind === 'gorb') head.scale.set(1.25, 0.9, 1.25);
+                        m.add(body, head);
+                        if (kind === 'gorb' && i === 0) this.makeFlame(m, 0.2, 0.75, 0, 0.32); // torch-bearer leads the pack
+                        const kid = kind === 'folk' && i % 3 === 2;
+                        m.scale.setScalar(kid ? 0.95 : 1.3);
+                        g.add(m);
+                        members.push({ mesh: m, ox: (Math.random() - 0.5) * 1.6, oz: (Math.random() - 0.5) * 1.8, phase: Math.random() * 6, lag: Math.random() * 0.3 });
+                    }
+                    // They keep to the strip just below the terrace wall, where the street above can see them
+                    const lo = Math.min(layer.edge + layer.dir * 0.9, layer.edge + layer.dir * 3.6);
+                    const hi = Math.max(layer.edge + layer.dir * 0.9, layer.edge + layer.dir * 3.6);
+                    const crowd = {
+                        kind, group: g, members, layer, lo, hi,
+                        x: lo + Math.random() * (hi - lo), z: zStart,
+                        vx: 0, vz: kind === 'folk' ? 2.2 : -2.0, speed: kind === 'folk' ? 2.3 : 2.5,
+                        turnT: 1 + Math.random() * 3, prey: null, scatterT: 0
+                    };
+                    this.terraceCrowds.push(crowd);
+                    return crowd;
+                };
+
+                const byKind = (kind, dir) => this.backdropLayers.find((L) => L.kind === kind && L.dir === dir);
+                const farHouses = byKind('houses', -1);
+                const towers = byKind('towers', -1);
+                const nearHouses = byKind('houses', 1);
+                const pairs = [];
+                if (farHouses) pairs.push([makeCrowd(farHouses, 'folk', 6, -5), makeCrowd(farHouses, 'gorb', 5, -13)]);
+                if (farHouses) pairs.push([makeCrowd(farHouses, 'folk', 4, 3), makeCrowd(farHouses, 'gorb', 4, 5)]);
+                if (farHouses) pairs.push([makeCrowd(farHouses, 'folk', 5, -10), makeCrowd(farHouses, 'gorb', 6, 0)]);
+                if (towers) pairs.push([makeCrowd(towers, 'folk', 5, 4), makeCrowd(towers, 'gorb', 6, -6)]);
+                if (nearHouses) pairs.push([makeCrowd(nearHouses, 'folk', 5, 0), makeCrowd(nearHouses, 'gorb', 5, 9)]);
+                pairs.forEach(([folk, gorb]) => { gorb.prey = folk; });
+            }
+
+            updateTerraceCrowds(dt, scrollSpeed) {
+                if (!this.terraceCrowds) return;
+                const CROWD_Z_MIN = -15, CROWD_Z_MAX = 5;
+                const t = this.elapsed || performance.now() / 1000;
+                for (const c of this.terraceCrowds) {
+                    c.turnT -= dt;
+                    c.scatterT = Math.max(0, c.scatterT - dt);
+                    let wantX = c.vx, wantZ = c.vz;
+                    if (c.kind === 'gorb' && c.prey) {
+                        // Chase the nearest knot of townsfolk, cutting corners
+                        const dx = c.prey.x - c.x, dz = c.prey.z - c.z;
+                        const d = Math.hypot(dx, dz) || 1;
+                        wantX = (dx / d) * c.speed;
+                        wantZ = (dz / d) * c.speed;
+                        if (d < 1.4 && c.prey.scatterT <= 0) {
+                            // Caught up: the townsfolk break and bolt the other way
+                            c.prey.scatterT = 2.5;
+                            c.prey.vz = -Math.sign(dz || 1) * c.prey.speed * 1.5;
+                            c.prey.vx = (Math.random() - 0.5) * 2;
+                            c.prey.turnT = 2 + Math.random() * 2;
+                        }
+                        if (c.turnT <= 0) c.turnT = 1 + Math.random();
+                    } else if (c.turnT <= 0) {
+                        // Panic: change course every couple of seconds
+                        c.turnT = 1.6 + Math.random() * 2.6;
+                        const sign = Math.random() < 0.65 ? Math.sign(c.vz || 1) : -Math.sign(c.vz || 1);
+                        wantZ = sign * c.speed * (0.7 + Math.random() * 0.5);
+                        wantX = (Math.random() - 0.5) * c.speed * 0.9;
+                    }
+                    const k = Math.min(1, dt * (c.kind === 'gorb' ? 2.5 : 3.5));
+                    c.vx += (wantX - c.vx) * k;
+                    c.vz += (wantZ - c.vz) * k;
+                    c.x += c.vx * dt;
+                    // They run on the terrace, which the street's retreat carries north like everything else
+                    c.z += (c.vz - scrollSpeed * c.layer.speed) * dt;
+                    if (c.x < c.lo) { c.x = c.lo; c.vx = Math.abs(c.vx); }
+                    if (c.x > c.hi) { c.x = c.hi; c.vx = -Math.abs(c.vx); }
+                    // They mill about the stretch of terrace the street looks down on, turning back at its ends
+                    if (c.z < CROWD_Z_MIN) { c.z = CROWD_Z_MIN; c.vz = Math.abs(c.vz); c.turnT = 1 + Math.random() * 2; }
+                    if (c.z > CROWD_Z_MAX) { c.z = CROWD_Z_MAX; c.vz = -Math.abs(c.vz); c.turnT = 1 + Math.random() * 2; }
+                    c.group.position.set(c.x, 0, c.z);
+                    const face = Math.atan2(c.vx, c.vz);
+                    const run = Math.hypot(c.vx, c.vz);
+                    for (const m of c.members) {
+                        m.phase += dt * (6 + run * 3);
+                        m.mesh.position.set(m.ox + Math.sin(t * 1.3 + m.phase * 0.1) * 0.25, Math.abs(Math.sin(m.phase)) * 0.14, m.oz - c.vz * m.lag);
+                        m.mesh.rotation.y = face;
+                        m.mesh.rotation.z = Math.sin(m.phase) * 0.12;
+                    }
+                }
             }
 
             updateBackdrop(dt, scrollSpeed) {
+                this.updateTerraceCrowds(dt, scrollSpeed);
                 const camShiftX = this.camera.position.x - this.baseCamOffset.x - this.camAim.x;
                 const camShiftZ = this.camera.position.z - this.baseCamOffset.z - this.camAim.z;
                 this.backdropLayers.forEach((L) => {
@@ -2859,39 +3210,39 @@
 
                 // Back alley paving and the low city wall the far row backs onto
                 const alley = new THREE.Mesh(G('alley', () => new THREE.BoxGeometry(3.4, 0.1, 6)), this.curbMat);
-                alley.position.set(-9.05, -0.02, 0);
+                alley.position.set(-9.05 + FAR, -0.02, 0);
                 alley.scale.x = 0.25;
                 alley.receiveShadow = true;
                 group.add(alley);
                 const parapet = new THREE.Mesh(G('parapet', () => new THREE.BoxGeometry(0.7, 0.4, 6)), this.wallMat);
-                parapet.position.set(-9.55, 0.2, 0);
+                parapet.position.set(-9.55 + FAR, 0.2, 0);
                 parapet.castShadow = true;
                 parapet.receiveShadow = true;
                 group.add(parapet);
                 for (let c = -2.4; c <= 2.4; c += 1.6) {
                     const cren = new THREE.Mesh(G('parapet_cren', () => new THREE.BoxGeometry(0.75, 0.2, 0.7)), this.wallMat);
-                    cren.position.set(-9.55, 0.5, c);
+                    cren.position.set(-9.55 + FAR, 0.5, c);
                     group.add(cren);
                 }
                 const nearAlley = new THREE.Mesh(G('alley', () => new THREE.BoxGeometry(3.4, 0.1, 6)), this.curbMat);
-                nearAlley.position.set(9.7, -0.02, 0);
+                nearAlley.position.set(9.7 + NEAR, -0.02, 0);
                 nearAlley.receiveShadow = true;
                 group.add(nearAlley);
                 const lowWall = new THREE.Mesh(G('low_wall', () => new THREE.BoxGeometry(0.6, 0.6, 6)), this.wallMat);
-                lowWall.position.set(11.6, 0.3, 0);
+                lowWall.position.set(11.6 + NEAR, 0.3, 0);
                 lowWall.receiveShadow = true;
                 group.add(lowWall);
 
                 // Upper side: no houses, just the odd bit of rubble against the low wall, so the city below shows
                 if (Math.random() < 0.35) {
                     const rubble = new THREE.Mesh(G('rubble', () => new THREE.DodecahedronGeometry(0.5, 0)), this.buildingMat);
-                    rubble.position.set(-8.9, 0.4, (Math.random() - 0.5) * 3.5);
+                    rubble.position.set(-8.9 + FAR, 0.4, (Math.random() - 0.5) * 3.5);
                     rubble.scale.set(0.7, 0.5 + Math.random() * 0.4, 0.8 + Math.random() * 0.4);
                     rubble.rotation.y = Math.random() * Math.PI;
                     group.add(rubble);
                 }
 
-                [8.8].forEach((xPos) => {
+                [8.8 + NEAR].forEach((xPos) => {
                     // Near row (+x, camera side) is low burnt-out shopfronts so it never hides the street
                     const h = 1.5 + Math.random() * 0.9;
                     const w = 3.4 + Math.random() * 1.4;
@@ -3183,6 +3534,9 @@
                 this.dragonTimer = 70;    // first dragon pass
                 this.smallSpawned = 0;
                 this.bigSpawned = 0;
+                this.trollsSpawned = 0;
+                this.stallT = 0;        // how long the street has been stopped
+                this.stallSpawnT = 1.5;
 
                 this.player = {
                     x: 0,
@@ -3225,6 +3579,10 @@
                     kills: 0,
                     slain: {},
                     giantsFelled: 0,
+                    eventsHeld: [],
+                    eventsLost: [],
+                    killedBy: null,
+                    deathCause: null,
                     // Movement / roll
                     vx: 0,
                     vz: 0,
@@ -3266,6 +3624,7 @@
                 // Drop focus from the menu button so Space (Shield Bash) can't "click" it and restart the run
                 if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
                 this.resetRun();
+                this.closeLore();
                 this.state = 'PLAYING';
                 document.getElementById('screen-start').classList.add('hidden');
                 document.getElementById('screen-end').classList.add('hidden');
@@ -3867,8 +4226,8 @@
             // o.x / o.z place them (default: fleeing in from the north); o.vx gives them a first step
             spawnRefugee(o = {}) {
                 const { root, rig } = this.buildRefugee(o.child ? { child: true } : {});
-                const x = o.x !== undefined ? o.x : -1 + (Math.random() - 0.5) * 10.2;
-                const z = o.z !== undefined ? o.z : -12.5 - Math.random() * 3;
+                const x = o.x !== undefined ? o.x : -1 + (Math.random() - 0.5) * (10.2 + FIELD_PAD * 2);
+                const z = o.z !== undefined ? o.z : -14.5 - Math.random() * 3;
                 root.position.set(x, 0, z);
                 this.scene.add(root);
 
@@ -3931,13 +4290,18 @@
                 return bar;
             }
 
-            spawnEnemy(type) {
+            spawnEnemy(type, o = {}) {
                 // Hard cap keeps the O(n²) crowd separation and draw calls in check on phones
+                // (stall pressure may push past it a little)
                 let alive = 0;
                 for (const e of this.enemies) if (!e.dead) alive++;
-                if (alive >= this.maxEnemies) return;
-                if (type === 'troll' || type === 'giant') this.bigSpawned++;
-                else this.smallSpawned++;
+                if (alive >= this.maxEnemies + (o.capBonus || 0)) return;
+                if (type === 'troll' || type === 'giant') {
+                    this.bigSpawned++;
+                    if (type === 'troll') this.trollsSpawned++;
+                } else if (!o.pressure && this.elapsed >= FOE_INTRO.troll - 10) {
+                    this.smallSpawned++; // ration starts ~10 s before trolls unlock; pressure packs never count
+                }
                 const scaleTime = 1 + (this.elapsed / 300) * 0.55;
                 let built;
                 let stats;
@@ -3964,8 +4328,8 @@
 
                 // Flanking raiders slip round from the south; giants are too big for the side alleys
                 const spawnNorth = type === 'giant' || type === 'archer' || type === 'sapper' || Math.random() < (type === 'leerlaffer' ? 0.7 : 0.82);
-                const x = -1 + (Math.random() - 0.5) * 11.0;
-                const z = spawnNorth ? (-14 - Math.random() * 7) : (this.safeZ + 3.6 + Math.random() * 3);
+                const x = -1 + (Math.random() - 0.5) * (11.0 + FIELD_PAD * 2);
+                const z = spawnNorth ? (-16 - Math.random() * 7) : (this.safeZ + 5 + Math.random() * 3);
                 built.root.position.set(x, 0, z);
                 built.root.rotation.y = spawnNorth ? 0 : Math.PI;
                 this.scene.add(built.root);
@@ -4101,7 +4465,7 @@
             }
 
             spawnCatapultStrike() {
-                const tx = Math.max(-6.4, Math.min(4.4, this.player.x + (Math.random() - 0.5) * 5.2));
+                const tx = Math.max(T_MIN, Math.min(T_MAX, this.player.x + (Math.random() - 0.5) * 5.2));
                 // Where it will land (near the knight)...
                 const landZ = Math.max(-7.5, Math.min(this.safeZ - 2, this.player.z + (Math.random() - 0.5) * 5.2));
                 // ...marked on the ground further south, since the street carries the mark north during flight
@@ -4418,7 +4782,7 @@
                         bashHits++;
                         const nx = dist > 0.01 ? dx / dist : 0;
                         const nz = dist > 0.01 ? dz / dist : -1;
-                        e.mesh.position.x = Math.max(-6.8, Math.min(4.8, e.mesh.position.x + nx * 2.6));
+                        e.mesh.position.x = Math.max(X_MIN, Math.min(X_MAX, e.mesh.position.x + nx * 2.6));
                         e.mesh.position.z += nz * 2.6;
                         e.stun = 1.6;
                         this.damageEnemy(e, this.player.attackDamage * 0.85, 'bash');
@@ -4536,21 +4900,10 @@
                 }
 
                 if (this.player.hp <= 0) {
-                    // Each fate is earned by how you actually fall:
-                    //  - crushed by the belltower, or by siege fire while the masonry is failing
-                    //  - within moments of felling a Siege Giant
-                    //  - anywhere once you've reached the South Gate
-                    //  - otherwise, overrun in the streets
-                    const masonryFailing = this.collapse || this.structuralDamage >= 70;
-                    if (cause === 'collapse' || cause === 'chunk' || (cause === 'catapult' && masonryFailing)) {
-                        this.triggerEnding('BUILDING_COLLAPSE');
-                    } else if (this.elapsed - this.lastGiantKill <= 8) {
-                        this.triggerEnding('GIANT_BANE');
-                    } else if (this.districtIndex >= 4) {
-                        this.triggerEnding('SOUTH_GATE_STAND');
-                    } else {
-                        this.triggerEnding('OVERRUN_STREETS');
-                    }
+                    // Each fate is earned by how you actually fall (see resolveFate)
+                    this.player.killedBy = attacker ? attacker.type : (FOES[cause] ? cause : null);
+                    this.player.deathCause = cause;
+                    this.triggerEnding(this.resolveFate(cause, attacker));
                 }
             }
 
@@ -4752,7 +5105,177 @@
                 ab.dataset.confirm = '';
             }
 
-            // --- 4 DISTINCT NARRATIVE ENDINGS ---
+            // --- FATES: which one a death earns ---
+            // Circumstance beats weapon: a falling tower or the drake trumps everything, then the
+            // moment you died in (a titan just felled, the standard planted, the Oath spent, the gate,
+            // the first minute), then whatever landed the blow.
+            resolveFate(cause, attacker) {
+                const masonryFailing = this.collapse || this.structuralDamage >= 70;
+                if (cause === 'collapse' || (cause === 'catapult' && masonryFailing)) return 'BUILDING_COLLAPSE';
+                if (cause === 'dragon') return 'DRAGONFIRE';
+                if (this.elapsed - this.lastGiantKill <= 8) return 'GIANT_BANE';
+                if (this.event && this.event.holding) return 'HOLDING_GROUND';
+                if (this.player.lastOathUsed) return 'OATH_SPENT';
+                if (this.districtIndex >= 4) return 'SOUTH_GATE_STAND';
+                if (this.elapsed < 45) return 'SHORTEST_WATCH';
+                return CAUSE_FATES[cause] || 'OVERRUN_STREETS';
+            }
+
+            // Everything a chronicle may want to say about this run
+            buildFateContext() {
+                const P = this.player;
+                const saved = P.savedCount;
+                const idx = this.districtIndex;
+                const place = DISTRICT_PLACES[idx] || `in ${DISTRICTS[idx].name}`;
+                const killer = P.killedBy && FOES[P.killedBy] ? FOES[P.killedBy].name : null;
+                const ev = this.event;
+                let eventPlace = `in ${DISTRICTS[idx].name}`;
+                if (ev) {
+                    eventPlace = ev.type === 'miner'
+                        ? 'beside the granary tower while the miner worked'
+                        : `at ${fateSiteName(ev.def.title)}`;
+                }
+                return {
+                    saved, district: DISTRICTS[idx].name, place,
+                    theDistrict: ['the Market Quarter', 'the Temple Steps', 'Foundry Alley', 'the Grand Causeway', 'the South Gate'][idx] || DISTRICTS[idx].name,
+                    were: saved === 1 ? 'was' : 'were',
+                    Place: place.charAt(0).toUpperCase() + place.slice(1),
+                    eventPlace,
+                    giants: P.giantsFelled,
+                    clock: this.formatTime(this.elapsed),
+                    foeA: killer ? `a ${killer}'s blade` : 'a nameless blade',
+                    many: (word, cap) => {
+                        const s = saved === 1 ? `a single ${word}` : `${saved} ${word}s`;
+                        return cap ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+                    },
+                    ordinal: (n) => (n === 2 ? 'second' : n === 3 ? 'third' : `${n}th`)
+                };
+            }
+
+            // Margin notes the scribes add beneath the chronicle: up to three, most telling first
+            buildChronicleNotes() {
+                const P = this.player;
+                const notes = [];
+                const list = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+                const theName = fateSiteName;
+                const held = P.eventsHeld || [];
+                const failed = P.eventsLost || [];
+                if (held.length) notes.push(`You held the ground at ${list(held.map(theName))}.`);
+                if (failed.length) {
+                    const names = list(failed.map(theName));
+                    notes.push(`${names.charAt(0).toUpperCase() + names.slice(1)} ${failed.length === 1 ? 'was' : 'were'} lost while you fought elsewhere.`);
+                }
+                if (P.lostCount > P.savedCount && P.lostCount >= 3) {
+                    notes.push(`For every soul who reached the gate, more were lost behind you: ${P.lostCount} in all.`);
+                } else if (P.lostCount === 0 && P.savedCount >= 6) {
+                    notes.push(`Not one refugee who fled beside you was lost.`);
+                }
+                if (P.giantsFelled >= 2) notes.push(`${P.giantsFelled} Siege Giants fell to your blade. The hill-folk named a ridge for each.`);
+                if (P.boons.whirlwind) notes.push(`The horde whispered of a knight who spun like a millwheel of steel.`);
+                if (P.boons.siegebreaker) notes.push(`You turned the horde's own siege stones against them.`);
+                if (P.lastOath && !P.lastOathUsed) notes.push(`You carried the Last Oath to your grave, unspent.`);
+                if (P.boons.rally_cry) notes.push(`Your rally cry still echoes in the songs of the southern hills.`);
+                if (P.kills >= 150) notes.push(`${P.kills} of the horde fell before you did.`);
+                else if (P.kills === 0 && this.elapsed > 20) notes.push(`You never once drew blood. The scribes are still arguing about whether that was mercy.`);
+                if (P.weapon === 'bow') notes.push(`Your hunting bow was found among the stones, still strung.`);
+                else if (P.weapon === 'staff') notes.push(`Your stormglass staff was found unbroken, its orb still faintly warm.`);
+                if (P.level >= 12) notes.push(`You had risen to the ${P.level}th rank of valor, higher than any knight in the city's records.`);
+                return notes.slice(0, 3);
+            }
+
+            // Persistent record of every fate met: { KEY: { count, first, last: { story, notes, ... } } }
+            loadLore() {
+                const lore = store.get('caerVelyn.lore', {}) || {};
+                // Runs from before the Book existed only kept fate keys
+                store.get('caerVelyn.fates', []).forEach((k) => {
+                    if (FATE_BY_KEY[k] && !lore[k]) lore[k] = { count: 1, first: null, last: null };
+                });
+                return lore;
+            }
+
+            recordFate(key, story, notes) {
+                const lore = this.loadLore();
+                const isNew = !lore[key];
+                const rec = lore[key] || { count: 0, first: null, last: null };
+                rec.count++;
+                const today = new Date().toISOString().slice(0, 10);
+                if (!rec.first) rec.first = today;
+                rec.last = {
+                    story, notes, date: today,
+                    district: DISTRICTS[this.districtIndex].name,
+                    saved: this.player.savedCount,
+                    time: Math.floor(this.elapsed)
+                };
+                lore[key] = rec;
+                store.set('caerVelyn.lore', lore);
+                store.set('caerVelyn.fates', Object.keys(lore));
+                return { isNew, count: Object.keys(lore).length };
+            }
+
+            // --- BOOK OF FATES ---
+            openLore() {
+                if (this.state === 'PLAYING') return;
+                this.loreOpen = true;
+                this.renderLore();
+                const el = document.getElementById('screen-lore');
+                el.classList.remove('hidden');
+                const list = document.getElementById('lore-list');
+                list.scrollTop = 0;
+                if (this.lastFateKey) {
+                    const card = list.querySelector(`[data-fate="${this.lastFateKey}"]`);
+                    if (card) {
+                        card.classList.add('fresh');
+                        list.scrollTop = Math.max(0, card.offsetTop - 12);
+                    }
+                }
+            }
+
+            closeLore() {
+                this.loreOpen = false;
+                document.getElementById('screen-lore').classList.add('hidden');
+            }
+
+            renderLore() {
+                const lore = this.loadLore();
+                const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+                const fmtDate = (d) => {
+                    if (!d) return '';
+                    const dt = new Date(`${d}T12:00:00`);
+                    return isNaN(dt) ? '' : dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+                };
+                const written = FATES.filter((f) => lore[f.key]).length;
+                document.getElementById('lore-count').textContent = `${written} of ${FATES.length} fates written in ash`;
+                document.getElementById('lore-list').innerHTML = FATES.map((f, i) => {
+                    const rec = lore[f.key];
+                    const num = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'][i] || i + 1;
+                    if (!rec) {
+                        return `<div class="lore-card locked" data-fate="${f.key}">
+                            <div class="lore-num">${num}</div>
+                            <div class="lore-title">? ? ?</div>
+                            <div class="lore-hint">“${esc(f.hint)}”</div>
+                        </div>`;
+                    }
+                    const meta = [`Met ${rec.count === 1 ? 'once' : `${rec.count} times`}`];
+                    if (rec.first) meta.push(`first written ${fmtDate(rec.first)}`);
+                    const last = rec.last
+                        ? `<details class="lore-last">
+                               <summary>Your last chronicle · ${esc(rec.last.district)} · ${rec.last.saved} saved · ${this.formatTime(rec.last.time)}</summary>
+                               <p>${esc(rec.last.story)}</p>
+                               ${(rec.last.notes || []).map((n) => `<p class="lore-note">✦ ${esc(n)}</p>`).join('')}
+                           </details>`
+                        : '';
+                    return `<div class="lore-card" data-fate="${f.key}">
+                        <div class="lore-num">${num}</div>
+                        <div class="lore-sub">${esc(f.subtitle)}</div>
+                        <div class="lore-title">${esc(f.title)}</div>
+                        <p class="lore-text">${esc(f.lore)}</p>
+                        <div class="lore-meta">${meta.join(' · ')}</div>
+                        ${last}
+                    </div>`;
+                }).join('');
+            }
+
+            // --- NARRATIVE ENDINGS ---
             triggerEnding(type) {
                 if (this.state === 'ENDED') return;
                 this.state = 'ENDED';
@@ -4769,51 +5292,28 @@
                 const many = (word) => (saved === 1 ? `a single ${word}` : `${saved} ${word}s`);
                 const giants = this.player.giantsFelled;
 
-                const endings = {
-                    GIANT_BANE: {
-                        subtitle: 'Tale of the Titan-Slayer',
-                        story: `Wounded and bleeding onto the shattered stones of ${districtName}, you drove your greatsword through the heart of a towering Siege Giant${giants > 1 ? `—the ${giants === 2 ? 'second' : giants === 3 ? 'third' : `${giants}th`} to fall by your hand` : ''}. As the colossus toppled, it blocked the narrow avenue. ` +
-                            (saved > 0
-                                ? `It bought precious minutes for ${many('citizen')} to vanish into the southern hills before the horde claimed your life.`
-                                : `No one was left to flee through the gap it bought—but the horde will remember the knight who felled a titan.`)
-                    },
-                    SOUTH_GATE_STAND: {
-                        subtitle: 'Chronicle of the Threshold',
-                        story: `You held the iron portcullis until the final stragglers slipped past the threshold. With the gate chains severed behind you, you stood alone outside the walls of Caer Velyn—facing an endless sea of torches and iron` +
-                            (saved > 0 ? ` so ${saved === 1 ? 'one soul' : `${saved} souls`} could escape into the night.` : `, though none were left alive to escape.`)
-                    },
-                    BUILDING_COLLAPSE: {
-                        subtitle: 'Epitaph in Ash & Stone',
-                        story: `Relentless siege fire shattered the ancient masonry towering over ${districtName}. ` +
-                            (saved > 0
-                                ? `Pushing a final cluster of terrified townsfolk clear of the falling timbers, you were entombed beneath the collapsing belltower—sealing the road behind ${many('survivor')}.`
-                                : `The belltower came down upon you, and its bronze bell tolled once more as the stones buried the last rearguard of the city.`)
-                    },
-                    OVERRUN_STREETS: {
-                        subtitle: 'Song of the Rearguard',
-                        story: `In the smoke-choked lanes of ${districtName}, your shield finally splintered beneath the weight of the horde. ` +
-                            (saved > 0
-                                ? `Yet every heartbeat you bought with steel allowed ${many('refugee')} to reach the South Gate alive. Caer Velyn fell, but its people endure.`
-                                : `No refugee reached the gate behind you. Caer Velyn fell in silence, and its streets kept the names of the dead.`)
-                    }
-                };
+                const key = FATE_BY_KEY[type] ? type : 'OVERRUN_STREETS';
+                const fate = FATE_BY_KEY[key];
+                const story = fate.story(this.buildFateContext());
+                const notes = this.buildChronicleNotes();
+                document.getElementById('end-subtitle').textContent = fate.subtitle;
+                document.getElementById('end-title').textContent = fate.title;
+                document.getElementById('end-notes').innerHTML = '';
+                notes.forEach((n) => {
+                    const p = document.createElement('p');
+                    p.textContent = n;
+                    document.getElementById('end-notes').appendChild(p);
+                });
 
-                const key = endings[type] ? type : 'OVERRUN_STREETS';
-                const chosen = endings[key];
-                document.getElementById('end-subtitle').textContent = chosen.subtitle;
-                document.getElementById('end-title').textContent = ENDING_TITLES[key];
-
-                // Fates discovered across runs
-                const fates = store.get('caerVelyn.fates', []);
+                // Fates discovered across runs, kept for the Book of Fates
+                const rec = this.recordFate(key, story, notes);
+                this.lastFateKey = key;
                 const fateEl = document.getElementById('end-fate');
-                if (!fates.includes(key)) {
-                    fates.push(key);
-                    store.set('caerVelyn.fates', fates);
-                    fateEl.textContent = `✦ New fate inscribed — ${fates.length} of 4 written in ash`;
-                } else {
-                    fateEl.textContent = `Fates written: ${fates.length} of 4`;
-                }
-                document.getElementById('end-story').textContent = chosen.story;
+                fateEl.textContent = rec.isNew
+                    ? `✦ New fate inscribed — ${rec.count} of ${FATES.length} written in ash`
+                    : `Fates written: ${rec.count} of ${FATES.length}`;
+                if (rec.isNew) store.set('caerVelyn.loreUnread', true);
+                document.getElementById('end-story').textContent = story;
                 document.getElementById('end-stat-saved').textContent = saved;
                 document.getElementById('end-stat-time').textContent = timeStr;
                 document.getElementById('end-stat-kills').textContent = this.player.kills;
@@ -4848,13 +5348,10 @@
                 document.getElementById('start-best').textContent = best
                     ? `Best rearguard: ${best.saved} saved · held ${this.formatTime(best.time)}`
                     : '';
-                const fates = store.get('caerVelyn.fates', []);
-                const el = document.getElementById('start-fates');
-                el.innerHTML = fates.length
-                    ? Object.keys(ENDING_TITLES).map((k) => fates.includes(k)
-                        ? `<span class="fate-chip">${ENDING_TITLES[k]}</span>`
-                        : '<span class="fate-chip locked">? ? ?</span>').join('')
-                    : '';
+                const written = FATES.filter((f) => this.loadLore()[f.key]).length;
+                document.getElementById('start-fate-total').textContent = FATES.length;
+                document.getElementById('lore-btn-count').textContent = `${written} / ${FATES.length}`;
+                document.getElementById('lore-btn-new').classList.toggle('hidden', !store.get('caerVelyn.loreUnread', false));
             }
 
             // --- MAIN SIMULATION UPDATE ---
@@ -4903,8 +5400,13 @@
                     else if (this.structuralDamage < 50) warnEl.classList.add('hidden');
                 }
 
-                // Holding the ground halts the retreat: the whole street eases to a stop
-                const scrollTarget = this.event && this.event.holding ? 0 : this.baseScrollSpeed;
+                // Holding the ground halts the retreat. Once a hold site is open it also parks on screen
+                // (PARK_Z) rather than sliding off the top: you can step out to fight and come back.
+                // The price of stopping is the horde catching up (see the stall pressure below).
+                const ev0 = this.event;
+                if (ev0 && ev0.holding) ev0.everHeld = true;
+                const parked = ev0 && ev0.state === 'open' && (ev0.z <= EVENT_PARK_Z || ev0.everHeld); // once stood in, it stays put
+                const scrollTarget = ev0 && (ev0.holding || parked) ? 0 : this.baseScrollSpeed;
                 this.scrollSpeed += (scrollTarget - this.scrollSpeed) * Math.min(1, dt * 3.5);
                 const scrollSpeed = this.scrollSpeed;
                 this.sceneryRows.forEach((row) => {
@@ -4934,8 +5436,8 @@
                     em.mesh.position.y += em.vy * dt;
                     em.mesh.position.z += em.vz * dt;
                     em.mesh.rotation.z += dt * 2.5;
-                    if (em.mesh.position.y > 9.5 || em.mesh.position.x < -9) {
-                        em.mesh.position.set(6 + Math.random() * 5, 0.3 + Math.random() * 2, (Math.random() - 0.5) * 24);
+                    if (em.mesh.position.y > 9.5 || em.mesh.position.x < -9 + FAR * 2) {
+                        em.mesh.position.set(6 + NEAR + Math.random() * 6, 0.3 + Math.random() * 2, (Math.random() - 0.5) * 24);
                     }
                 });
 
@@ -4971,7 +5473,7 @@
                     P.rollT = Math.max(0, P.rollT - dt);
                     P.vx = P.rollDirX * P.rollSpeed;
                     P.vz = P.rollDirZ * P.rollSpeed;
-                    P.x = Math.max(-6.8, Math.min(4.8, P.x + P.vx * dt));
+                    P.x = Math.max(X_MIN, Math.min(X_MAX, P.x + P.vx * dt));
                     P.z = Math.max(-10.5, Math.min(this.safeZ - 0.4, P.z + P.vz * dt));
                     const k = 1 - P.rollT / P.rollDur;
                     this.playerRoll.rotation.x = k * Math.PI * 2;
@@ -4985,7 +5487,7 @@
                             e.rollHit = P.rollId;
                             e.stun = Math.max(e.stun, 0.5);
                             const side = (ex * P.rollDirZ - ez * P.rollDirX) >= 0 ? 1 : -1;
-                            e.mesh.position.x = Math.max(-6.8, Math.min(4.8, e.mesh.position.x + P.rollDirZ * side * 0.9));
+                            e.mesh.position.x = Math.max(X_MIN, Math.min(X_MAX, e.mesh.position.x + P.rollDirZ * side * 0.9));
                             e.mesh.position.z -= P.rollDirX * side * 0.9;
                             this.spawnBurst(e.mesh.position.x, 0.6, e.mesh.position.z, 0x7a6a5a, 2, 'dust', { size: 1 });
                         }
@@ -5004,7 +5506,7 @@
                     P.vx = normX * P.speed;
                     P.vz = normZ * P.speed;
 
-                    this.player.x = Math.max(-6.8, Math.min(4.8, this.player.x));
+                    this.player.x = Math.max(X_MIN, Math.min(X_MAX, this.player.x));
                     this.player.z = Math.max(-10.5, Math.min(this.safeZ - 0.4, this.player.z));
 
                     moveAngle = Math.atan2(normX, normZ);
@@ -5172,16 +5674,21 @@
                     const pace = Math.min(1, this.elapsed / 600);
                     this.spawnTimer = Math.max(0.45, Math.max(0.8, 2.4 - pace * 1.6) / (1 + surge * 0.5)) * (0.8 + Math.random() * 0.4);
                     // Trolls and giants are rationed: at most one big foe per 10 small ones
-                    const bigAllowed = this.elapsed > 40 && this.smallSpawned >= (this.bigSpawned + 1) * 10;
+                    const bigAllowed = this.elapsed > FOE_INTRO.troll && this.smallSpawned >= (this.bigSpawned + 1) * 10;
                     const bigChance = 0.3 + pace * 0.2 + mods.troll + mods.giant;
-                    if (bigAllowed && Math.random() < bigChance) {
-                        const giantShare = this.elapsed > 100 ? 0.25 + pace * 0.15 + mods.giant * 2 : 0;
-                        this.spawnEnemy(Math.random() < giantShare ? 'giant' : 'troll');
+                    // The first of each small foe is guaranteed within 12 s of its slot, the first giant within 25 s
+                    const overdue = ['archer', 'leerlaffer', 'sapper'].find((t) => this.elapsed > FOE_INTRO[t] + 12 && !this.seenFoes[t]);
+                    const giantDue = this.elapsed > FOE_INTRO.giant + 25 && this.trollsSpawned > 0 && !this.seenFoes.giant;
+                    if (bigAllowed && (giantDue || Math.random() < bigChance)) {
+                        const giantShare = this.elapsed > FOE_INTRO.giant && this.trollsSpawned > 0 ? 0.25 + pace * 0.15 + mods.giant * 2 : 0;
+                        this.spawnEnemy(giantDue || Math.random() < giantShare ? 'giant' : 'troll');
+                    } else if (overdue) {
+                        this.spawnEnemy(overdue);
                     } else {
                         const r2 = Math.random();
-                        const archerC = this.elapsed > 20 ? 0.1 + pace * 0.06 + (mods.archer || 0) : 0;
-                        const leerlafferC = archerC + (this.elapsed > 45 ? 0.08 + pace * 0.06 + (mods.leerlaffer || 0) : 0);
-                        const sapperC = leerlafferC + (this.elapsed > 65 ? 0.06 + pace * 0.05 + (mods.sapper || 0) : 0);
+                        const archerC = this.elapsed > FOE_INTRO.archer ? 0.1 + pace * 0.06 + (mods.archer || 0) : 0;
+                        const leerlafferC = archerC + (this.elapsed > FOE_INTRO.leerlaffer ? 0.08 + pace * 0.06 + (mods.leerlaffer || 0) : 0);
+                        const sapperC = leerlafferC + (this.elapsed > FOE_INTRO.sapper ? 0.06 + pace * 0.05 + (mods.sapper || 0) : 0);
                         if (r2 < archerC) {
                             this.spawnEnemy('archer');
                         } else if (r2 < leerlafferC) {
@@ -5195,6 +5702,29 @@
                             if (surge > 1) this.spawnEnemy('gorbling');
                         }
                     }
+                }
+
+                // Stall pressure: whenever the street stops (holding, or a parked hold site), the horde
+                // catches up. Gentle for the first few seconds of a hold, then packs of gorblings pour in,
+                // bigger and faster the longer the rearguard stays put. It bleeds off once the retreat resumes.
+                const stalled = this.scrollSpeed < this.baseScrollSpeed * 0.35;
+                this.stallT = stalled ? this.stallT + dt : Math.max(0, this.stallT - dt * 2.5);
+                if (stalled && this.stallT > 5) {
+                    this.stallSpawnT -= dt;
+                    if (this.stallSpawnT <= 0) {
+                        this.stallSpawnT = Math.max(0.9, 4 - this.stallT * 0.1) * (0.85 + Math.random() * 0.3);
+                        const pack = Math.min(4, 1 + Math.floor(this.stallT / 12));
+                        const capBonus = Math.min(12, Math.floor(this.stallT / 4));
+                        const siteOpen = this.event && this.event.state === 'open';
+                        for (let k = 0; k < pack; k++) {
+                            const before = this.enemies.length;
+                            this.spawnEnemy('gorbling', { capBonus, pressure: true });
+                            // While a hold site is open, the pressure packs make for its worker
+                            if (siteOpen && this.enemies.length > before) this.enemies[this.enemies.length - 1].siteHunter = true;
+                        }
+                    }
+                } else if (!stalled) {
+                    this.stallSpawnT = 1.5;
                 }
 
                 this.refugeeTimer -= dt;
@@ -5237,7 +5767,7 @@
                     const dz = r.mesh.position.z - this.player.z;
                     const pDist = Math.hypot(dx, dz);
                     let rSpeed = r.baseSpeed * this.player.refugeeSpeedMult;
-                    if (this.player.rallyAura && pDist < 4.5) rSpeed *= 1.5;
+                    if (this.player.rallyAura && pDist < 4.5) rSpeed *= 1.15;
                     if (r.vx === undefined) { r.vx = 0; r.vz = 0; }
                     let herdMode = 0;
 
@@ -5288,7 +5818,7 @@
                     }
                     r.vx = Math.max(-4, Math.min(4, r.vx * Math.pow(0.06, dt)));
                     r.vz *= Math.pow(0.05, dt);
-                    r.mesh.position.x = Math.max(-6.5, Math.min(4.5, r.mesh.position.x + r.vx * dt));
+                    r.mesh.position.x = Math.max(R_MIN, Math.min(R_MAX, r.mesh.position.x + r.vx * dt));
                     r.mesh.position.z += (rSpeed + r.vz) * dt;
                     // Lean into the way they're actually going
                     const yaw = Math.atan2(r.vx, Math.max(0.6, Math.abs(rSpeed)));
@@ -5379,8 +5909,13 @@
                     let targetRefugee = null;
 
                     const distToPlayer = Math.hypot(this.player.x - e.mesh.position.x, this.player.z - e.mesh.position.z);
-                    // Leerlaffers run down stragglers from much farther off, and only turn on the knight up close
-                    if (e.revealed && distToPlayer > (isLeerlaffer ? 2.2 : 3.6) && (this.refugees.length > 0 || npcPrey)) {
+                    if (e.siteHunter && npcPrey && distToPlayer > 2.2) {
+                        // Pressure packs go straight for the hold site's worker unless the knight is in their face
+                        targetRefugee = npcPrey;
+                        targetX = npcPrey.mesh.position.x;
+                        targetZ = npcPrey.mesh.position.z;
+                    } else if (e.revealed && distToPlayer > (isLeerlaffer ? 2.2 : 3.6) && (this.refugees.length > 0 || npcPrey)) {
+                        // Leerlaffers run down stragglers from much farther off, and only turn on the knight up close
                         let bestRDist = isLeerlaffer ? 10 : 4.5;
                         const consider = (r) => {
                             const rd = Math.hypot(r.mesh.position.x - e.mesh.position.x, r.mesh.position.z - e.mesh.position.z);
@@ -5415,7 +5950,7 @@
                     if (dist > attackReach) {
                         e.mesh.position.x += (dx / dist) * spd * dt;
                         e.mesh.position.z += (dz / dist) * spd * dt;
-                        e.mesh.position.x = Math.max(-6.8, Math.min(4.8, e.mesh.position.x));
+                        e.mesh.position.x = Math.max(X_MIN, Math.min(X_MAX, e.mesh.position.x));
                         // A miner's rubble wall: everything but a giant has to wait it out
                         if (barrier && e.type !== 'giant') {
                             const lim = barrier.z - barrier.half - e.radius * 0.5;
@@ -5468,9 +6003,9 @@
                             // Heavier foes get shoved less
                             const wA = B.radius / (A.radius + B.radius);
                             const wB = 1 - wA;
-                            A.mesh.position.x = Math.max(-6.8, Math.min(4.8, A.mesh.position.x - nx * push * 2 * wA));
+                            A.mesh.position.x = Math.max(X_MIN, Math.min(X_MAX, A.mesh.position.x - nx * push * 2 * wA));
                             A.mesh.position.z -= nz * push * 2 * wA;
-                            B.mesh.position.x = Math.max(-6.8, Math.min(4.8, B.mesh.position.x + nx * push * 2 * wB));
+                            B.mesh.position.x = Math.max(X_MIN, Math.min(X_MAX, B.mesh.position.x + nx * push * 2 * wB));
                             B.mesh.position.z += nz * push * 2 * wB;
                         }
                     }
@@ -5606,9 +6141,9 @@
 
                         b.mesh.position.x += b.vx * dt;
                         b.mesh.position.z += (b.vz - this.scrollSpeed) * dt;
-                        if (b.mesh.position.x < -6.5 || b.mesh.position.x > 4.5) {
+                        if (b.mesh.position.x < R_MIN || b.mesh.position.x > R_MAX) {
                             b.vx *= -0.75;
-                            b.mesh.position.x = Math.max(-6.5, Math.min(4.5, b.mesh.position.x));
+                            b.mesh.position.x = Math.max(R_MIN, Math.min(R_MAX, b.mesh.position.x));
                         }
 
                         b.vx *= Math.pow(0.68, dt);
@@ -5640,7 +6175,7 @@
                                 b.hitCooldowns.set(e, this.elapsed);
                                 const pushNx = dist > 0.01 ? dx / dist : 0;
                                 const pushNz = dist > 0.01 ? dz / dist : 1;
-                                e.mesh.position.x = Math.max(-6.8, Math.min(4.8, e.mesh.position.x + pushNx * 1.9));
+                                e.mesh.position.x = Math.max(X_MIN, Math.min(X_MAX, e.mesh.position.x + pushNx * 1.9));
                                 e.mesh.position.z += pushNz * 1.9;
                                 e.stun = 0.8;
                                 this.damageEnemy(e, b.shoved && this.player.siegebreaker ? 72 : 24, 'boulder');
@@ -5669,7 +6204,7 @@
                                 }
                             } else {
                                 // Keep the boulder from passing through the knight
-                                b.mesh.position.x = Math.max(-6.5, Math.min(4.5, this.player.x - nX * contactDist));
+                                b.mesh.position.x = Math.max(R_MIN, Math.min(R_MAX, this.player.x - nX * contactDist));
                                 b.mesh.position.z = this.player.z - nZ * contactDist;
 
                                 const lastNudge = b.hitCooldowns.has('nudge') ? b.hitCooldowns.get('nudge') : -10;
@@ -6187,7 +6722,7 @@
                                 if (remove) break;
                             }
                         }
-                        if (p.life <= 0 || Math.abs(p.mesh.position.x) > 9) remove = true;
+                        if (p.life <= 0 || (p.mesh.position.x < -9 + FAR || p.mesh.position.x > 9 + NEAR)) remove = true;
                     } else if (p.kind === 'enemyArrow') {
                         p.mesh.position.x += p.dirX * p.speed * dt;
                         p.mesh.position.z += p.dirZ * p.speed * dt;
@@ -6312,7 +6847,7 @@
                     else { mx = Math.sin(this.elapsed * 0.8 + e.seed) * 0.45; }
                     if (Math.abs(mx) + Math.abs(mz) > 0.05) {
                         const prevZ = m.z;
-                        m.x = Math.max(-6.8, Math.min(4.8, m.x + mx * e.speed * dt));
+                        m.x = Math.max(X_MIN, Math.min(X_MAX, m.x + mx * e.speed * dt));
                         m.z = Math.max(Math.min(-16, m.z), m.z + mz * e.speed * dt);
                         if (barrier) {
                             const lim = barrier.z - barrier.half - e.radius * 0.5;
@@ -6432,7 +6967,7 @@
                     const d = Math.hypot(ex, ez);
                     if (d <= R + e.radius * 0.5) {
                         if (d > 0.05 && e.type !== 'giant') {
-                            e.mesh.position.x = Math.max(-6.8, Math.min(4.8, e.mesh.position.x + (ex / d) * 1.4));
+                            e.mesh.position.x = Math.max(X_MIN, Math.min(X_MAX, e.mesh.position.x + (ex / d) * 1.4));
                             e.mesh.position.z += (ez / d) * 1.4;
                             e.stun = Math.max(e.stun, 0.6);
                         }
@@ -6476,7 +7011,7 @@
                 [...this.wallMats, this.roofMat, this.timberMat, this.wallMat].forEach((m) => { m.userData.shared = true; });
 
                 const ev = {
-                    type, def, z: 16.5, zoneX: type === 'miner' ? -4.6 : -5.0, radius: 1.75,
+                    type, def, z: 18.5, zoneX: (type === 'miner' ? -4.6 : -5.0) + FAR, radius: 1.75,
                     progress: 0, state: 'approach', holding: false, spawned: 0, trickleT: 0.6, t: 0, doneT: 0,
                     towerOz: -6.6, towerReleased: false, npcWorking: true
                 };
@@ -6491,14 +7026,14 @@
                     this.belltower.position.z = ev.z + ev.towerOz;
                     this.belltower.visible = true;
                     const kegGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.55, 8);
-                    [[-8, ev.towerOz + 1.1], [-7.85, ev.towerOz + 0.45], [-8.25, ev.towerOz + 1.65]].forEach(([x, z]) => {
+                    [[-8 + FAR, ev.towerOz + 1.1], [-7.85 + FAR, ev.towerOz + 0.45], [-8.25 + FAR, ev.towerOz + 1.65]].forEach(([x, z]) => {
                         const keg = new THREE.Mesh(kegGeo, this.timberMat);
                         keg.position.set(x, 0.63, z);
                         keg.castShadow = true;
                         group.add(keg);
                     });
                     const fuse = new THREE.Mesh(this.geo('fuse_glow', () => new THREE.OctahedronGeometry(0.09, 0)), this.glowMat(0xffd060, 1, true));
-                    fuse.position.set(-7.85, 1.0, ev.towerOz + 0.45);
+                    fuse.position.set(-7.85 + FAR, 1.0, ev.towerOz + 0.45);
                     group.add(fuse);
                     ev.fuse = fuse;
                 } else {
@@ -6566,8 +7101,8 @@
                 const n = def.npc;
                 const { root, rig } = this.buildRefugee({ cloak: n.cloak, child: false, tool: n.tool });
                 this.addContactShadow(root, 1.0);
-                const npc = { mesh: root, rig, hp: 90, maxHp: 90, ox: -7, oz: 0.95, workT: 0.5, face: n.face };
-                if (type === 'miner') { npc.ox = -6.9; npc.oz = ev.towerOz + 2.6; }
+                const npc = { mesh: root, rig, hp: 130, maxHp: 130, ox: -7 + FAR, oz: 0.95, workT: 0.5, face: n.face };
+                if (type === 'miner') { npc.ox = -6.9 + FAR; npc.oz = ev.towerOz + 2.6; }
                 root.position.set(npc.ox, 0, ev.z + npc.oz);
                 root.rotation.y = n.face === 'street' ? Math.PI / 2 : n.face === 'tower' ? -Math.PI * 0.62 : -Math.PI / 2;
                 npc.hpBar = this.makeHpBar(root, 0.9, 1.95, 0x34d399);
@@ -6583,17 +7118,17 @@
                 const type = ev.type;
                 const emblemKind = EVENT_DEFS[type].emblem;
                 const wall = new THREE.Mesh(new THREE.BoxGeometry(0.7, 3.3, 4.4), this.wallMats[Math.floor(Math.random() * this.wallMats.length)]);
-                wall.position.set(-9.05, 1.65, 0);
+                wall.position.set(-9.05 + FAR, 1.65, 0);
                 wall.castShadow = true;
                 wall.receiveShadow = true;
                 const eave = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.26, 4.8), this.roofMat);
-                eave.position.set(-8.95, 3.4, 0);
+                eave.position.set(-8.95 + FAR, 3.4, 0);
                 eave.rotation.z = 0.28;
                 eave.castShadow = true;
                 const frame = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.3, 1.7), this.wallMat);
-                frame.position.set(-8.62, 1.5, 0);
+                frame.position.set(-8.62 + FAR, 1.5, 0);
                 const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.85, 1.15), this.timberMat);
-                leaf.position.set(-8.46, 1.28, 0);
+                leaf.position.set(-8.46 + FAR, 1.28, 0);
                 g.add(wall, eave, frame, leaf);
                 ev.doorLeaf = leaf;
                 if (type === 'door') {
@@ -6608,11 +7143,11 @@
                 // Lit windows and an emblem over the door so each place reads at a glance
                 [-1.5, 1.5].forEach((z) => {
                     const win = new THREE.Mesh(this.geo('ev_window', () => new THREE.BoxGeometry(0.06, 0.55, 0.42)), this.glowMat(0xffa040, 1, false));
-                    win.position.set(-8.68, 2.35, z);
+                    win.position.set(-8.68 + FAR, 2.35, z);
                     g.add(win);
                 });
                 const emblem = new THREE.Group();
-                emblem.position.set(-8.44, 2.85, 0);
+                emblem.position.set(-8.44 + FAR, 2.85, 0);
                 const box = (w, h, d, c) => {
                     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.glowMat(c, 1, false));
                     emblem.add(m);
@@ -6629,7 +7164,7 @@
                     emblem.add(lamp);
                 }
                 g.add(emblem);
-                this.makeGroundGlow(g, -7.6, 0, 0, 1.6);
+                this.makeGroundGlow(g, -7.6 + FAR, 0, 0, 1.6);
             }
 
             updateEvent(dt) {
@@ -6661,7 +7196,7 @@
                         npc.workT = npc.face === 'street' ? 1.1 : 0.7;
                         npc.rig.swing = npc.rig.swingMax;
                         if (ev.holding && npc.face !== 'street') {
-                            const sx = npc.face === 'tower' ? -8 : -8.3;
+                            const sx = (npc.face === 'tower' ? -8 : -8.3) + FAR;
                             this.spawnBurst(sx, 0.9, npc.mesh.position.z - (npc.face === 'tower' ? 0.6 : 0.3), 0xffc46a, 5, 'spark', { speed: 3 });
                         }
                     }
@@ -6705,8 +7240,13 @@
                     } else {
                         ev.progress = Math.max(0, ev.progress - dt * 0.025);
                     }
+                    if (!ev.holding) ev.unheldT = (ev.unheldT || 0) + dt;
                     if (ev.progress >= 1) this.completeEvent();
-                    else if (ev.z < -10.2) this.failEvent();
+                    else if (ev.unheldT > EVENT_ABANDON_T) {
+                        // Left alone too long: the horde takes the site
+                        ev.overrun = true;
+                        this.failEvent();
+                    }
                 } else {
                     ev.holding = false;
                 }
@@ -6754,15 +7294,16 @@
                 ev.spawned++;
                 const z = ev.z + (Math.random() - 0.5) * 0.9;
                 this.spawnRefugee({
-                    x: -6.4, z, vx: burst ? 2.5 + Math.random() * 2 : 1.6 + Math.random(),
+                    x: -6.4 + FAR, z, vx: burst ? 2.5 + Math.random() * 2 : 1.6 + Math.random(),
                     child: !!ev.def.child, slow: !!ev.def.slow
                 });
-                this.spawnBurst(-7.2, 0.6, z, 0x8a7d70, 3, 'dust', { size: 1.1, speed: 1.5 });
+                this.spawnBurst(-7.2 + FAR, 0.6, z, 0x8a7d70, 3, 'dust', { size: 1.1, speed: 1.5 });
             }
 
             completeEvent() {
                 const ev = this.event;
                 const def = ev.def;
+                this.player.eventsHeld.push(def.title);
                 const burst = new THREE.Mesh(
                     new THREE.RingGeometry(0.3, ev.radius + 0.6, 40),
                     new THREE.MeshBasicMaterial({ color: 0xfde68a, map: this.tex.arc, side: THREE.DoubleSide, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
@@ -6801,6 +7342,7 @@
             failEvent() {
                 const ev = this.event;
                 const def = ev.def;
+                this.player.eventsLost.push(def.title);
                 ev.state = 'failed';
                 ev.holding = false;
                 const trapped = Math.max(0, def.count - ev.spawned);
@@ -6852,9 +7394,15 @@
                 const def = ev.def;
                 let sub;
                 if (ev.state === 'approach') sub = `${def.intro}. Get ready to hold the gold ring.`;
-                else if (ev.state === 'open') sub = ev.holding ? `${def.holdText} · the retreat has halted` : `${def.intro}. Stand in the gold ring to hold (${def.hold}s).`;
+                else if (ev.state === 'open') {
+                    const left = Math.ceil(EVENT_ABANDON_T - (ev.unheldT || 0));
+                    sub = ev.holding
+                        ? `${def.holdText} · the retreat has halted`
+                        : left <= 15 ? `The horde is closing on the site — get back in the ring! (${left}s)` : `${def.intro}. Stand in the gold ring to hold (${def.hold}s).`;
+                    if (this.stallT > 8) sub += ' · The horde is massing!';
+                }
                 else if (ev.state === 'done') sub = def.done;
-                else sub = def.fail;
+                else sub = ev.overrun ? 'The horde overran the site.' : def.fail;
                 const title = `⚑ ${def.title}`;
                 if (this._evTitle !== title) { this._evTitle = title; document.getElementById('hud-event-title').textContent = title; }
                 if (this._evSub !== sub) { this._evSub = sub; document.getElementById('hud-event-sub').textContent = sub; }
@@ -6974,8 +7522,8 @@
                 const w = this.frame.clientWidth || 400;
                 const h = this.frame.clientHeight || 750;
                 const aspect = w / h;
-                const frustumSize = 20.5;
-                const lift = 2.2; // slides the street up the screen, leaving thumb room bottom-right
+                const frustumSize = VIEW_SIZE;
+                const lift = VIEW_LIFT; // slides the street up the screen, leaving thumb room bottom-right
                 this.camera.left = (-frustumSize * aspect) / 2;
                 this.camera.right = (frustumSize * aspect) / 2;
                 this.camera.top = frustumSize / 2 - lift;
@@ -6990,6 +7538,14 @@
 
                 document.getElementById('btn-start').addEventListener('click', () => this.startGame());
                 document.getElementById('btn-restart').addEventListener('click', () => this.startGame());
+                const openBook = () => {
+                    store.set('caerVelyn.loreUnread', false);
+                    this.openLore();
+                    this.showBestOnStart();
+                };
+                document.getElementById('btn-lore').addEventListener('click', openBook);
+                document.getElementById('btn-end-lore').addEventListener('click', openBook);
+                document.getElementById('btn-lore-close').addEventListener('click', () => this.closeLore());
 
                 document.getElementById('btn-pause').addEventListener('click', () => this.pauseGame());
                 document.getElementById('btn-reroll').addEventListener('click', () => {
@@ -7123,6 +7679,11 @@
                 window.addEventListener('keydown', (e) => {
                     // Space must never "click" a focused menu button behind the player's back
                     if (e.code === 'Space') e.preventDefault();
+                    // The Book of Fates swallows keys until it's closed
+                    if (this.loreOpen) {
+                        if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') this.closeLore();
+                        return;
+                    }
                     // Enter starts / restarts; Space only starts from the title (a mashed Space at death shouldn't skip the chronicle)
                     const startKey = e.code === 'Enter' ? (this.state === 'MENU' || this.state === 'ENDED') : (e.code === 'Space' && this.state === 'MENU');
                     if (startKey && !e.repeat) {
