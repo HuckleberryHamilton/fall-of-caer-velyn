@@ -7317,7 +7317,6 @@
                 this.flashLight(ev.zoneX, 2, ev.z, 0xfde68a, 5, 0.5);
                 ev.state = 'done';
                 ev.holding = false;
-                this.player.eventsHeld = (this.player.eventsHeld || 0) + 1;
                 if (def.reward === 'burst') {
                     if (ev.doorLeaf) ev.doorLeaf.visible = false;
                     this.spawnBurst(-8.3, 1.2, ev.z, 0x4a2c17, 14);
