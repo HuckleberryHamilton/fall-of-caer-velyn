@@ -504,7 +504,7 @@
          * (merged into main). One push, one bump, no exceptions. This is the only
          * place the number lives.
          */
-        const GAME_REVISION = 1;
+        const GAME_REVISION = 2;
         (function showRevision() {
             const el = document.getElementById('rev-label');
             if (el) el.textContent = 'rev' + GAME_REVISION;
@@ -972,11 +972,11 @@
                     (c.saved > 0 ? `In that borrowed time, ${c.many('refugee')} found the road south.` : `The borrowed time was spent, and the debt was paid in full.`)
             },
             {
-                key: 'SOUTH_GATE_STAND', title: 'Outside the South Gate', subtitle: 'Chronicle of the Threshold',
+                key: 'SOUTH_GATE_STAND', title: 'Inside the South Gate', subtitle: 'Chronicle of the Threshold',
                 hint: 'Reach the South Gate, and fall there.',
-                lore: `The South Gate's chains were cut from the inside, by order, when the last refugee was through. Whoever was still outside stayed outside. The gate has never been rehung; the arch stands open on the hill to this day.`,
-                story: (c) => `You held the iron portcullis until the final stragglers slipped past the threshold. With the gate chains severed behind you, you stood alone outside the walls of Caer Velyn—facing an endless sea of torches and iron` +
-                    (c.saved > 0 ? ` so ${c.saved === 1 ? 'one soul' : `${c.saved} souls`} could escape into the night.` : `, though none were left alive to escape.`)
+                lore: `The South Gate was broken from the inside, by the knight who stayed behind, when the last refugee was through. Whoever was still inside stayed inside. The portcullis has never been raised again; it rusts in its grooves on the hill to this day.`,
+                story: (c) => `You held the South Gate until the final stragglers slipped out onto the road south. Then you cut the portcullis chains and smashed the winch, and the iron came down for good. You turned to face an endless sea of torches and iron, alone inside the walls of Caer Velyn` +
+                    (c.saved > 0 ? `—while ${c.saved === 1 ? 'one soul' : `${c.saved} souls`} walked free into the night with nothing at their heels.` : `, though no one was left on the road beyond to save.`)
             }
         ];
         const FATE_BY_KEY = Object.fromEntries(FATES.map((f) => [f.key, f]));
@@ -1153,11 +1153,11 @@
         };
         const WEAPON_ORDER = ['sword', 'bow', 'staff'];
         /**
-         * When each new kind of foe may first appear (seconds into a run). Spaced ~50% wider than
-         * the original 20 / 45 / 65 / 100 pacing. Trolls arrive just ahead of giants, and the first
-         * giant never comes before a troll has been met.
+         * When each new kind of foe may first appear (seconds into a run). Stretched 2.5x from the
+         * earlier 30 / 68 / 98 / 120 / 150 pacing so the first Siege Giant arrives about 6:15 to 6:40
+         * in. Trolls arrive ahead of giants, and the first giant never comes before a troll has been met.
          */
-        const FOE_INTRO = { archer: 30, leerlaffer: 68, sapper: 98, troll: 120, giant: 150 };
+        const FOE_INTRO = { archer: 75, leerlaffer: 170, sapper: 245, troll: 300, giant: 375 };
         const EVENT_PARK_Z = -2.5;      // an open hold site stops drifting north here
         const EVENT_ABANDON_T = 40;     // seconds an open site can go unheld before the horde overruns it
 
@@ -5191,8 +5191,9 @@
                 const notes = [];
                 const list = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
                 const theName = fateSiteName;
-                const held = P.eventsHeld || [];
-                const failed = P.eventsLost || [];
+                // A site can come up more than once in a run; name each one only once
+                const held = [...new Set(P.eventsHeld || [])];
+                const failed = [...new Set(P.eventsLost || [])];
                 if (held.length) notes.push(`You held the ground at ${list(held.map(theName))}.`);
                 if (failed.length) {
                     const names = list(failed.map(theName));
