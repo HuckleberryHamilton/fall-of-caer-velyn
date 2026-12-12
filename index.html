@@ -510,7 +510,7 @@
          * (merged into main). One push, one bump, no exceptions. This is the only
          * place the number lives.
          */
-        const GAME_REVISION = 2;
+        const GAME_REVISION = 3;
         (function showRevision() {
             const el = document.getElementById('rev-label');
             if (el) el.textContent = 'rev' + GAME_REVISION;
@@ -1280,6 +1280,32 @@
         /**
          * Main 3D Isometric Game Engine
          */
+        // ---------------------------------------------------------------------
+        // CHARACTER RIG MATERIAL
+        // Every character is baked into a handful of merged meshes per bone (see bakeRig),
+        // coloured per vertex. This hook adds a per-vertex glow and a thin team-coloured rim
+        // light, so the knight, the townsfolk and the horde each pop off the dark cobbles
+        // on a small phone screen. One shared function = one shader program for all of them.
+        // ---------------------------------------------------------------------
+        const RIM_KNIGHT = [0xffcf6b, 0.5];
+        const RIM_ALLY = [0x34f5a8, 0.42];
+        const RIM_FOE = [0xff3b14, 0.4];
+        function rigShaderHook(shader) {
+            shader.uniforms.rimColor = this.userData.rimU;
+            shader.vertexShader = shader.vertexShader
+                .replace('#include <common>', '#include <common>\nattribute vec3 emis;\nvarying vec3 vEmis;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEmis = emis;');
+            shader.fragmentShader = shader.fragmentShader
+                .replace('#include <common>', '#include <common>\nuniform vec3 rimColor;\nvarying vec3 vEmis;')
+                .replace('#include <emissivemap_fragment>', [
+                    '#include <emissivemap_fragment>',
+                    'totalEmissiveRadiance += vEmis;',
+                    'vec3 rimView = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);',
+                    'float rimF = 1.0 - saturate(dot(rimView, normal));',
+                    'totalEmissiveRadiance += rimColor * smoothstep(0.62, 0.97, rimF);'
+                ].join('\n'));
+        }
+
         class CaerVelynGame {
             constructor() {
                 this.frame = document.getElementById('game-frame');
@@ -3372,144 +3398,194 @@
                 this.sceneryRows.push(group);
             }
 
+            // --- THE REARGUARD KNIGHT (faces +Z; the camera mostly sees his back, so the cape,
+            // plume, pauldrons and the back of the shield carry his look) ---
             createPlayerMesh() {
                 const group = new THREE.Group();
+                const G = (k, f) => this.geo(k, f);
+                const steel = this.mat(0xd3dae3, { m: 0.82, r: 0.26 });
+                const darkSteel = this.mat(0x5a6372, { m: 0.8, r: 0.3 });
+                const gold = this.mat(0xf2b330, { m: 0.78, r: 0.28, e: 0x3a1c00 });
+                const royal = this.mat(0x1f4fd8, { r: 0.62 });
+                const royalDark = this.mat(0x16348f, { r: 0.7 });
+                const crimson = this.mat(0x9e1616, { r: 0.84 });
+                const crimsonDark = this.mat(0x7a1212, { r: 0.9 });
+                const leather = this.mat(0x4a2a14, { r: 0.9 });
+                const wood = this.mat(0x6b4423, { r: 0.85 });
+                const bladeMat = this.mat(0xf1f5f9, { m: 0.9, r: 0.14, e: 0x2a3654 });
+                const plumeMat = this.mat(0xf4a81c, { r: 0.6, e: 0x4a2000 });
+                const visor = this.glow(0xfff3a0);
 
-                // Armored Torso (Steel Cuirass + Royal Blue/Gold Tabard)
-                const body = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.38, 0.44, 1.15, 10),
-                    new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.38, metalness: 0.45 })
-                );
-                body.position.y = 0.75;
-                body.castShadow = true;
-                group.add(body);
+                // Everything goes on a pivot at the waist so the knight can tumble in a roll
+                const rollPivot = this.pivot(group, 0, 0.95, 0);
+                const rollInner = this.pivot(rollPivot, 0, -0.95, 0);
+                const body = this.pivot(rollInner, 0, 0, 0);
+                body.scale.setScalar(1.2);
 
-                // Steel Chestplate & Pauldrons
-                const chest = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.68, 0.55, 0.52),
-                    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.78, roughness: 0.25 })
-                );
-                chest.position.set(0, 0.98, 0.04);
-                chest.castShadow = true;
-                group.add(chest);
-
-                [-0.44, 0.44].forEach((px) => {
-                    const pauldron = new THREE.Mesh(
-                        new THREE.SphereGeometry(0.24, 8, 8),
-                        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.22 })
-                    );
-                    pauldron.position.set(px, 1.22, 0);
-                    pauldron.castShadow = true;
-                    group.add(pauldron);
+                // Hips: plate fauld, belt and the blue tabard skirt
+                const pelvis = this.pivot(body, 0, 0.84, 0);
+                this.part(pelvis, G('kn_fauld', () => new THREE.CylinderGeometry(0.28, 0.33, 0.2, 8)), steel, [0, 0.02, 0], null, [1, 1, 0.86], true);
+                this.part(pelvis, G('kn_belt', () => new THREE.CylinderGeometry(0.29, 0.29, 0.07, 8)), leather, [0, 0.12, 0], null, [1, 1, 0.86]);
+                this.part(pelvis, G('kn_buckle', () => new THREE.BoxGeometry(0.11, 0.09, 0.04)), gold, [0, 0.12, 0.26]);
+                this.part(pelvis, G('kn_skirt', () => new THREE.BoxGeometry(0.32, 0.4, 0.04)), royal, [0, -0.15, 0.25], [-0.12, 0, 0], null, true);
+                this.part(pelvis, G('kn_hem', () => new THREE.BoxGeometry(0.33, 0.05, 0.05)), gold, [0, -0.34, 0.275], [-0.12, 0, 0]);
+                this.part(pelvis, G('kn_skirt', () => new THREE.BoxGeometry(0.32, 0.4, 0.04)), royalDark, [0, -0.15, -0.24], [0.12, 0, 0]);
+                [-1, 1].forEach((s) => {
+                    this.part(pelvis, G('kn_tasset', () => new THREE.BoxGeometry(0.19, 0.2, 0.05)), steel, [s * 0.2, -0.07, 0.15], [-0.15, s * 0.55, s * 0.12]);
                 });
 
-                // Flowing Crimson Rearguard Cape (Behind character along -Z)
-                const cape = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.66, 1.05, 0.08),
-                    new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.82 })
-                );
-                cape.position.set(0, 0.75, -0.34);
-                cape.rotation.x = 0.22;
-                cape.castShadow = true;
-                group.add(cape);
-                this.playerCape = cape;
+                // Legs: plate thigh, knee cop, greave, sabaton (knees bend for the run and the roll)
+                const legs = [-1, 1].map((s) => {
+                    const hip = this.pivot(pelvis, s * 0.15, -0.04, 0);
+                    this.part(hip, G('kn_thigh', () => new THREE.CylinderGeometry(0.11, 0.092, 0.4, 7)), steel, [0, -0.2, 0], null, null, true);
+                    const knee = this.pivot(hip, 0, -0.4, 0);
+                    this.part(knee, G('kn_kneecop', () => new THREE.SphereGeometry(0.085, 7, 5)), steel, [0, 0, 0.055]);
+                    this.part(knee, G('kn_greave', () => new THREE.CylinderGeometry(0.092, 0.078, 0.33, 7)), steel, [0, -0.18, 0], null, null, true);
+                    this.part(knee, G('kn_sabaton', () => new THREE.BoxGeometry(0.15, 0.09, 0.27)), darkSteel, [0, -0.355, 0.05]);
+                    return { hip, knee };
+                });
 
-                // Helmeted Head + Glowing Visor Slit
-                const head = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.25, 0.28, 0.44, 10),
-                    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.82, roughness: 0.22 })
-                );
-                head.position.y = 1.54;
-                head.castShadow = true;
-                group.add(head);
+                // Torso: breastplate under the tabard, gorget, gold-trimmed pauldrons
+                const torso = this.pivot(body, 0, 0.9, 0);
+                this.part(torso, G('kn_cuirass', () => new THREE.CylinderGeometry(0.33, 0.26, 0.5, 8)), steel, [0, 0.25, 0], null, [1, 1, 0.8], true);
+                this.part(torso, G('kn_tabard', () => new THREE.BoxGeometry(0.34, 0.46, 0.035)), royal, [0, 0.22, 0.252], [0.11, 0, 0]);
+                this.part(torso, G('kn_cross_v', () => new THREE.BoxGeometry(0.055, 0.27, 0.02)), gold, [0, 0.25, 0.274], [0.11, 0, 0]);
+                this.part(torso, G('kn_cross_h', () => new THREE.BoxGeometry(0.2, 0.055, 0.02)), gold, [0, 0.3, 0.279], [0.11, 0, 0]);
+                this.part(torso, G('kn_backplate', () => new THREE.BoxGeometry(0.4, 0.4, 0.035)), royalDark, [0, 0.22, -0.23], [-0.08, 0, 0]);
+                this.part(torso, G('kn_gorget', () => new THREE.CylinderGeometry(0.15, 0.21, 0.11, 8)), steel, [0, 0.54, 0]);
+                [-1, 1].forEach((s) => {
+                    const p = this.fixed(torso, s * 0.37, 0.47, 0, 0, 0, -s * 0.4);
+                    this.part(p, G('kn_pauldron', () => new THREE.SphereGeometry(0.19, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2)), steel, [0, 0, 0], null, [1.15, 1, 1.1], true);
+                    this.part(p, G('kn_pauldron_rim', () => new THREE.TorusGeometry(0.205, 0.026, 4, 14)), gold, [0, 0.005, 0], [Math.PI / 2, 0, 0], [1.13, 1.08, 1]);
+                    this.part(p, G('kn_lame', () => new THREE.CylinderGeometry(0.21, 0.24, 0.08, 9)), steel, [0, -0.07, 0], null, [1.05, 1, 1.05]);
+                    this.part(p, G('kn_stud', () => new THREE.SphereGeometry(0.035, 5, 4)), gold, [0, 0.19, 0]);
+                });
 
-                const visor = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.36, 0.07, 0.14),
-                    new THREE.MeshBasicMaterial({ color: 0xfff3a0, toneMapped: false })
-                );
-                visor.position.set(0, 1.54, 0.22);
-                group.add(visor);
+                // Great helm with a glowing T-visor, gold crown band and a swept golden plume
+                const head = this.pivot(torso, 0, 0.6, 0.02);
+                this.part(head, G('kn_helm', () => new THREE.CylinderGeometry(0.19, 0.2, 0.34, 10)), steel, [0, 0.15, 0], null, null, true);
+                this.part(head, G('kn_dome', () => new THREE.SphereGeometry(0.19, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2)), steel, [0, 0.32, 0], null, [1, 0.75, 1], true);
+                this.part(head, G('kn_band', () => new THREE.TorusGeometry(0.196, 0.022, 4, 16)), gold, [0, 0.3, 0], [Math.PI / 2, 0, 0]);
+                this.part(head, G('kn_ridge', () => new THREE.BoxGeometry(0.035, 0.12, 0.38)), gold, [0, 0.37, 0]);
+                this.part(head, G('kn_visor_h', () => new THREE.BoxGeometry(0.28, 0.045, 0.04)), visor, [0, 0.19, 0.185]);
+                this.part(head, G('kn_visor_v', () => new THREE.BoxGeometry(0.045, 0.13, 0.04)), visor, [0, 0.12, 0.19]);
+                const plume = this.pivot(head, 0, 0.42, 0);
+                this.part(plume, G('kn_plume', () => {
+                    const sh = new THREE.Shape();
+                    // Drawn side-on (x = backwards), then turned to run front-to-back over the helm
+                    sh.moveTo(-0.12, -0.02);
+                    sh.quadraticCurveTo(-0.08, 0.2, 0.12, 0.24);
+                    sh.quadraticCurveTo(0.38, 0.24, 0.56, -0.08);
+                    sh.quadraticCurveTo(0.6, -0.3, 0.5, -0.42);
+                    sh.quadraticCurveTo(0.4, -0.18, 0.24, -0.04);
+                    sh.quadraticCurveTo(0.1, 0.04, -0.12, -0.02);
+                    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: false, curveSegments: 4 });
+                    g.translate(0, 0, -0.04);
+                    g.rotateY(Math.PI / 2);
+                    return g;
+                }), plumeMat, [0, 0, 0], null, null, true);
 
-                // Golden Plume Crest
-                const crest = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.08, 0.26, 0.42),
-                    new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x92400e, metalness: 0.5 })
-                );
-                crest.position.y = 1.84;
-                group.add(crest);
+                // Cape in three linked panels so it can billow, with the gold cross of Caer Velyn on the back
+                const capeA = this.pivot(torso, 0, 0.5, -0.24);
+                this.part(capeA, G('kn_mantle', () => new THREE.BoxGeometry(0.62, 0.1, 0.2)), crimsonDark, [0, 0.02, 0.07]);
+                this.part(capeA, G('kn_capeA', () => new THREE.BoxGeometry(0.62, 0.44, 0.045)), crimson, [0, -0.22, 0], null, null, true);
+                this.part(capeA, G('kn_cape_cross_v', () => new THREE.BoxGeometry(0.07, 0.34, 0.02)), gold, [0, -0.3, -0.03]);
+                this.part(capeA, G('kn_cape_cross_h', () => new THREE.BoxGeometry(0.28, 0.07, 0.02)), gold, [0, -0.22, -0.03]);
+                [-1, 1].forEach((s) => {
+                    this.part(capeA, G('kn_clasp', () => new THREE.SphereGeometry(0.05, 6, 4)), gold, [s * 0.27, 0.03, 0.15]);
+                });
+                const capeB = this.pivot(capeA, 0, -0.44, 0);
+                this.part(capeB, G('kn_capeB', () => new THREE.BoxGeometry(0.66, 0.38, 0.045)), crimson, [0, -0.19, 0], null, null, true);
+                this.part(capeB, G('kn_cape_cross_v2', () => new THREE.BoxGeometry(0.07, 0.16, 0.02)), gold, [0, -0.06, -0.03]);
+                const capeC = this.pivot(capeB, 0, -0.38, 0);
+                this.part(capeC, G('kn_capeC', () => new THREE.BoxGeometry(0.7, 0.26, 0.045)), crimson, [0, -0.13, 0], null, null, true);
+                this.part(capeC, G('kn_cape_hem', () => new THREE.BoxGeometry(0.72, 0.05, 0.055)), gold, [0, -0.255, 0]);
 
-                // Kite Shield (Left Arm, facing forward +Z)
-                const shield = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.14, 0.9, 0.62),
-                    new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.6, roughness: 0.32 })
-                );
-                shield.position.set(-0.52, 0.84, 0.24);
-                shield.rotation.y = 0.35;
-                shield.castShadow = true;
-                group.add(shield);
+                // Arms: shoulder (turn) > upper arm (lift) > elbow > hand
+                const arm = (s) => {
+                    const shoulder = this.pivot(torso, s * 0.4, 0.44, 0);
+                    const upper = this.pivot(shoulder, 0, 0, 0);
+                    this.part(upper, G('kn_upper', () => new THREE.CylinderGeometry(0.085, 0.075, 0.3, 7)), steel, [0, -0.15, 0], null, null, true);
+                    const elbow = this.pivot(upper, 0, -0.3, 0);
+                    this.part(elbow, G('kn_elbowcop', () => new THREE.SphereGeometry(0.07, 6, 4)), steel, [0, 0, -0.03]);
+                    this.part(elbow, G('kn_vambrace', () => new THREE.CylinderGeometry(0.078, 0.066, 0.24, 7)), steel, [0, -0.13, 0], null, null, true);
+                    this.part(elbow, G('kn_cuff', () => new THREE.CylinderGeometry(0.085, 0.085, 0.04, 7)), gold, [0, -0.24, 0]);
+                    this.part(elbow, G('kn_gauntlet', () => new THREE.BoxGeometry(0.12, 0.13, 0.13)), darkSteel, [0, -0.31, 0.01]);
+                    const hand = this.pivot(elbow, 0, -0.32, 0.02);
+                    return { shoulder, upper, elbow, hand };
+                };
+                const armR = arm(1);
+                const armL = arm(-1);
 
-                // Greatsword Pivot (Right Arm, blade extending forward along +Z)
-                const swordPivot = new THREE.Group();
-                swordPivot.position.set(0.48, 0.88, 0.15);
+                // Greatsword in the sword hand, blade out along the hand's +Z
+                const swordPivot = this.pivot(armR.hand, 0, 0, 0);
+                this.part(swordPivot, G('kn_grip', () => new THREE.CylinderGeometry(0.032, 0.032, 0.24, 6)), leather, [0, 0, -0.03], [Math.PI / 2, 0, 0]);
+                this.part(swordPivot, G('kn_pommel', () => new THREE.SphereGeometry(0.055, 6, 5)), gold, [0, 0, -0.17]);
+                this.part(swordPivot, G('kn_guard', () => new THREE.BoxGeometry(0.42, 0.065, 0.07)), gold, [0, 0, 0.1]);
+                this.part(swordPivot, G('kn_blade', () => new THREE.BoxGeometry(0.11, 0.035, 1.22)), bladeMat, [0, 0, 0.74], null, null, true);
+                this.part(swordPivot, G('kn_tip', () => new THREE.ConeGeometry(0.078, 0.22, 4)), bladeMat, [0, 0, 1.45], [Math.PI / 2, Math.PI / 4, 0], [1, 1, 0.32]);
 
-                const crossguard = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.46, 0.1, 0.1),
-                    new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.25 })
-                );
-                crossguard.position.z = 0.12;
-                swordPivot.add(crossguard);
+                // Kite shield on the shield forearm: gold rim, royal field with the cross, oak back
+                const shieldPivot = this.pivot(armL.elbow, -0.06, -0.15, 0.04);
+                const kite = (k) => G('kn_kite' + k, () => {
+                    const sh = new THREE.Shape();
+                    sh.moveTo(-0.27, 0.3);
+                    sh.quadraticCurveTo(0, 0.38, 0.27, 0.3);
+                    sh.lineTo(0.23, -0.06);
+                    sh.quadraticCurveTo(0.11, -0.34, 0, -0.5);
+                    sh.quadraticCurveTo(-0.11, -0.34, -0.23, -0.06);
+                    sh.closePath();
+                    const g = new THREE.ExtrudeGeometry(sh, { depth: k === 'rim' ? 0.05 : k === 'face' ? 0.04 : 0.025, bevelEnabled: false, curveSegments: 5 });
+                    if (k === 'rim') g.scale(1.1, 1.08, 1);
+                    return g;
+                });
+                this.part(shieldPivot, kite('rim'), gold, [0, 0, 0.01], null, null, true);
+                this.part(shieldPivot, kite('face'), royal, [0, 0, 0.03]);
+                this.part(shieldPivot, kite('back'), wood, [0, 0, -0.005], null, [0.94, 0.94, 1]);
+                this.part(shieldPivot, G('kn_sh_cross_v', () => new THREE.BoxGeometry(0.07, 0.5, 0.025)), gold, [0, -0.04, 0.075]);
+                this.part(shieldPivot, G('kn_sh_cross_h', () => new THREE.BoxGeometry(0.36, 0.07, 0.025)), gold, [0, 0.1, 0.075]);
+                this.part(shieldPivot, G('kn_sh_boss', () => new THREE.SphereGeometry(0.06, 7, 5)), gold, [0, 0.1, 0.085]);
+                [-0.18, 0.12].forEach((y) => {
+                    this.part(shieldPivot, G('kn_sh_strap', () => new THREE.BoxGeometry(0.4, 0.05, 0.02)), leather, [0, y, -0.01]);
+                });
 
-                const blade = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.13, 0.05, 1.55),
-                    new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x7d8fb0, emissiveIntensity: 0.7, metalness: 0.92, roughness: 0.15 })
-                );
-                blade.position.z = 0.85;
-                blade.castShadow = true;
-                swordPivot.add(blade);
-                group.add(swordPivot);
-
-                // Hunting bow (held in the sword hand when equipped)
-                const bowGroup = new THREE.Group();
-                bowGroup.position.set(0.5, 0.95, 0.32);
-                const limbGeo = new THREE.TorusGeometry(0.6, 0.035, 5, 18, Math.PI);
-                limbGeo.rotateZ(Math.PI / 2);
-                limbGeo.rotateY(Math.PI / 2);
-                const limb = new THREE.Mesh(limbGeo, new THREE.MeshStandardMaterial({ color: 0x6b3f1d, roughness: 0.7 }));
-                limb.castShadow = true;
-                bowGroup.add(limb);
-                const bowString = new THREE.Mesh(new THREE.BoxGeometry(0.012, 1.2, 0.012), new THREE.MeshBasicMaterial({ color: 0xe7e5e4 }));
-                bowGroup.add(bowString);
+                // Hunting bow (in the shield hand when equipped)
+                const bowGroup = this.pivot(armL.hand, 0, 0, 0);
+                const limbGeo = G('kn_bow', () => {
+                    const g = new THREE.TorusGeometry(0.6, 0.035, 5, 18, Math.PI);
+                    g.rotateZ(Math.PI / 2);
+                    g.rotateY(Math.PI / 2);
+                    return g;
+                });
+                this.part(bowGroup, limbGeo, this.mat(0x6b3f1d, { r: 0.7 }), [0, 0, -0.56], null, null, true);
+                this.part(bowGroup, G('kn_bowgrip', () => new THREE.CylinderGeometry(0.05, 0.05, 0.16, 6)), leather, [0, 0, 0.04]);
+                this.part(bowGroup, G('kn_bowstring', () => new THREE.BoxGeometry(0.012, 1.2, 0.012)), this.glow(0xe7e5e4), [0, 0, -0.56]);
                 bowGroup.visible = false;
-                group.add(bowGroup);
 
-                // Stormglass staff
-                const staffGroup = new THREE.Group();
-                staffGroup.position.set(0.52, 0, 0.26);
-                const staffShaft = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.035, 0.05, 1.95, 6),
-                    new THREE.MeshStandardMaterial({ color: 0x3b2412, roughness: 0.85 })
-                );
-                staffShaft.position.y = 1.0;
-                staffShaft.castShadow = true;
-                staffGroup.add(staffShaft);
-                const staffOrb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 0), new THREE.MeshBasicMaterial({ color: 0xc4b5fd, toneMapped: false }));
-                staffOrb.position.y = 2.06;
-                staffGroup.add(staffOrb);
+                // Stormglass staff (in the sword hand when equipped)
+                const staffGroup = this.pivot(armR.hand, 0, 0, 0.02);
+                this.part(staffGroup, G('kn_staff', () => new THREE.CylinderGeometry(0.035, 0.05, 1.95, 6)), this.mat(0x3b2412, { r: 0.85 }), [0, 0.15, 0], null, null, true);
+                [-0.05, 0.12].forEach((dy) => {
+                    this.part(staffGroup, G('kn_staffband', () => new THREE.CylinderGeometry(0.055, 0.055, 0.05, 6)), gold, [0, 1.0 + dy, 0]);
+                });
+                this.part(staffGroup, G('kn_staffclaw', () => new THREE.ConeGeometry(0.1, 0.22, 5, 1, true)), gold, [0, 1.13, 0], [Math.PI, 0, 0]);
+                const staffOrb = this.part(staffGroup, new THREE.IcosahedronGeometry(0.14, 0), new THREE.MeshBasicMaterial({ color: 0xc4b5fd, toneMapped: false }), [0, 1.22, 0]);
+                staffOrb.userData.keep = true;
                 staffGroup.visible = false;
-                group.add(staffGroup);
-                this.bowGroup = bowGroup;
-                this.staffGroup = staffGroup;
-                this.staffOrb = staffOrb;
 
-                // Everything above goes on a pivot at the waist so the knight can tumble in a roll
-                const rollPivot = new THREE.Group();
-                rollPivot.position.y = 0.85;
-                const rollInner = new THREE.Group();
-                rollInner.position.y = -0.85;
-                [...group.children].forEach((c) => rollInner.add(c));
-                rollPivot.add(rollInner);
-                group.add(rollPivot);
+                this.bakeRig(rollPivot, RIM_KNIGHT);
+                const flashMats = [];
+                rollPivot.traverse((o) => {
+                    if (o.isMesh && o.material && o.material.isMeshStandardMaterial && !flashMats.some((f) => f.m === o.material)) {
+                        flashMats.push({ m: o.material, base: o.material.emissive.getHex() });
+                    }
+                });
                 this.playerRoll = rollPivot;
+                this.kRig = {
+                    body, pelvis, torso, head, plume, legs, armL, armR, capeA, capeB, capeC,
+                    shield: shieldPivot, bow: bowGroup, staff: staffGroup,
+                    flashMats, flash: 0, t: 0, phase: 0, run: 0
+                };
 
                 // Ground Command Ring
                 const ring = new THREE.Mesh(
@@ -3549,7 +3625,117 @@
 
                 this.scene.add(group);
                 this.playerMesh = group;
+                this.playerCape = capeA;
                 this.swordPivot = swordPivot;
+                this.bowGroup = bowGroup;
+                this.staffGroup = staffGroup;
+                this.staffOrb = staffOrb;
+            }
+
+            // Poses the knight every frame: idle breathing, the run, the tucked roll, sword cleaves,
+            // bow draws, staff casts, the shield bash and a flinch when he's hit. Targets are blended
+            // so one move flows into the next instead of snapping.
+            animatePlayer(dt, moving, rolling) {
+                const K = this.kRig;
+                if (!K) return;
+                const P = this.player;
+                K.t += dt;
+                const t = K.t;
+                K.run += ((moving ? 1 : 0) - K.run) * Math.min(1, dt * 9);
+                const run = K.run;
+                K.phase += dt * 10.5 * (0.25 + 0.75 * run);
+                const s = Math.sin(K.phase);
+                const c = Math.cos(K.phase);
+                const roll = rolling && P.rollDur > 0 ? Math.sin(Math.PI * Math.min(1, 1 - P.rollT / P.rollDur)) : 0;
+                const swingK = P.swingAnim > 0 ? Math.min(1, 1 - P.swingAnim / 0.22) : -1;
+                if (P.bashAnim > 0) P.bashAnim -= dt;
+                const bash = P.bashAnim > 0 ? Math.sin(Math.PI * (1 - P.bashAnim / 0.32)) : 0;
+                if (P.hitAnim > 0) P.hitAnim -= dt;
+                const hit = P.hitAnim > 0 ? P.hitAnim / 0.25 : 0;
+                const breathe = Math.sin(t * 2.3);
+                const w = P.weapon;
+
+                let lean = 0.16 * run + 0.8 * roll + 0.32 * bash - 0.4 * hit;
+                let twist = -s * 0.13 * run;
+                const legSw = 0.8 * run;
+                const hipL = -s * legSw - 1.7 * roll;
+                const hipR = s * legSw - 1.7 * roll;
+                const kneeL = 0.1 + Math.max(0, s) * 1.2 * run + 2.2 * roll;
+                const kneeR = 0.1 + Math.max(0, -s) * 1.2 * run + 2.2 * roll;
+                // Arms as [turn, lift, elbow]
+                let L = [0.1, -0.4 + s * 0.15 * run, -1.15];
+                let R = [0, -0.35 + s * 0.42 * run, -0.55];
+                let bladeTilt = 0.28;
+                let staffTilt = 0;
+                if (w === 'bow') {
+                    L = [-0.2, -1.45, -0.05];
+                    R = [0.55, -1.45, -1.8];
+                } else if (w === 'staff') {
+                    R = [0, -0.4 + s * 0.2 * run, -0.8];
+                }
+                if (swingK >= 0) {
+                    const e = 1 - Math.pow(1 - swingK, 3);
+                    const kick = Math.sin(Math.PI * swingK);
+                    if (w === 'sword') {
+                        R = [1.35 - 2.8 * e, -1.3, -0.12];
+                        twist += 0.6 - 1.3 * e;
+                        lean += 0.14;
+                        bladeTilt = 0.04;
+                    } else if (w === 'bow') {
+                        R = [0.55 + 0.25 * kick, -1.45, -1.8 + 1.1 * kick];
+                    } else {
+                        R = [0, -0.4 - 1.5 * kick, -0.8 + 0.5 * kick];
+                        staffTilt = 0.5 * kick;
+                    }
+                }
+                if (bash > 0) {
+                    L = [0.25, -1.55, -0.12];
+                    twist += 0.5 * bash;
+                }
+                if (roll > 0) {
+                    L = [0, -1.8, -1.9];
+                    R = [0, -1.7, -1.7];
+                }
+
+                const k = Math.min(1, dt * (swingK >= 0 || roll > 0 || bash > 0 ? 38 : 14));
+                const to = (o, ax, v) => { o.rotation[ax] += (v - o.rotation[ax]) * k; };
+                K.body.position.y = Math.abs(c) * 0.06 * run;
+                K.torso.position.y = 0.9 + breathe * 0.008 * (1 - run);
+                to(K.torso, 'x', lean);
+                to(K.torso, 'y', twist);
+                to(K.pelvis, 'y', s * 0.12 * run);
+                to(K.pelvis, 'z', Math.sin(t * 0.9) * 0.025 * (1 - run));
+                to(K.head, 'x', -lean * 0.45 + 0.5 * roll - 0.25 * hit);
+                to(K.head, 'y', -twist * 0.5);
+                to(K.legs[0].hip, 'x', hipL);
+                to(K.legs[1].hip, 'x', hipR);
+                to(K.legs[0].knee, 'x', kneeL);
+                to(K.legs[1].knee, 'x', kneeR);
+                const setArm = (A, v) => {
+                    to(A.shoulder, 'y', v[0]);
+                    to(A.upper, 'x', v[1]);
+                    to(A.elbow, 'x', v[2]);
+                };
+                setArm(K.armL, L);
+                setArm(K.armR, R);
+                // Hold the blade, the shield, the bow and the staff steady however the arm bends
+                const reachR = K.armR.upper.rotation.x + K.armR.elbow.rotation.x;
+                const reachL = K.armL.upper.rotation.x + K.armL.elbow.rotation.x;
+                this.swordPivot.rotation.x = bladeTilt - reachR;
+                K.staff.rotation.x = staffTilt - reachR;
+                K.shield.rotation.set(-reachL, 0.4 - L[0] * 0.5, 0);
+                K.bow.rotation.x = -reachL;
+
+                // Cape billows with speed, ripples down its three panels, and wraps tight in a roll
+                to(K.capeA, 'x', 0.1 + 0.55 * run + breathe * 0.03 * (1 - run) - 0.9 * roll + 0.35 * hit);
+                to(K.capeB, 'x', 0.05 + 0.28 * run + Math.sin(t * 15 - 1.1) * 0.14 * run + Math.sin(t * 2.1) * 0.05);
+                to(K.capeC, 'x', 0.05 + 0.24 * run + Math.sin(t * 15 - 2.2) * 0.2 * run + Math.sin(t * 2.1 - 0.8) * 0.06);
+                to(K.plume, 'x', -0.18 * run + Math.sin(t * 12) * 0.06 * run - 0.3 * roll);
+
+                if (K.flash > 0) {
+                    K.flash -= dt;
+                    if (K.flash <= 0) this.setFlash(K, false);
+                }
             }
 
             resetRun() {
@@ -3679,6 +3865,8 @@
                     rollDirZ: 1,
                     rollId: 0,
                     iframes: 0,
+                    bashAnim: 0,
+                    hitAnim: 0,
                     lastDodgeText: -9,
                     // Weapons
                     weapon: 'sword',
@@ -3772,6 +3960,131 @@
                 return new THREE.MeshBasicMaterial({ color, toneMapped: false });
             }
 
+
+            // A pivot that never moves: bakeRig folds its pieces into the bone it hangs from
+            fixed(parent, x, y, z, rx = 0, ry = 0, rz = 0) {
+                const g = this.pivot(parent, x, y, z);
+                g.rotation.set(rx, ry, rz);
+                g.userData.fixed = true;
+                return g;
+            }
+
+            rigMaterial(kind, rim = RIM_FOE) {
+                const metal = kind === 'metal';
+                const m = new THREE.MeshStandardMaterial({
+                    vertexColors: true,
+                    flatShading: true,
+                    roughness: metal ? 0.32 : 0.8,
+                    metalness: metal ? 0.74 : 0.06
+                });
+                m.userData.rimU = { value: new THREE.Color(rim[0]).multiplyScalar(rim[1]) };
+                m.onBeforeCompile = rigShaderHook;
+                return m;
+            }
+
+            rigGlowMat() {
+                if (!this._rigGlow) {
+                    this._rigGlow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+                    this._rigGlow.userData.shared = true;
+                }
+                return this._rigGlow;
+            }
+
+            // Merge each bone's static pieces into one mesh per surface (matte / metal / glow),
+            // colours baked per vertex and the result cached. A gorbling drops from ~25 draw calls
+            // to ~9, which is what lets a 48-strong siege horde carry far more detail on a phone.
+            // Pieces flagged keep, hidden ones and anything see-through (flames, blinking glows) stay as they are.
+            bakeRig(root, rim) {
+                const mats = {};
+                const nodes = [];
+                root.traverse((o) => { if (!o.isMesh && !o.userData.fixed) nodes.push(o); });
+                const kindOf = (m) => {
+                    if (m.isMeshStandardMaterial && !m.transparent && !m.map) return m.metalness >= 0.4 ? 'metal' : 'matte';
+                    if (m.isMeshBasicMaterial && !m.transparent && !m.map) return 'glow';
+                    return null;
+                };
+                for (const node of nodes) {
+                    const buckets = {};
+                    const fixedKids = [];
+                    const gather = (parent, base) => {
+                        for (const c of parent.children) {
+                            c.updateMatrix();
+                            const mtx = base ? base.clone().multiply(c.matrix) : c.matrix.clone();
+                            if (c.isMesh) {
+                                if (c.userData.keep || !c.visible) continue;
+                                const kind = kindOf(c.material);
+                                if (!kind) continue;
+                                (buckets[kind] = buckets[kind] || []).push({ mesh: c, mtx, parent });
+                            } else if (c.userData.fixed) {
+                                if (parent === node) fixedKids.push(c);
+                                gather(c, mtx);
+                            }
+                        }
+                    };
+                    gather(node, null);
+                    for (const kind in buckets) {
+                        const parts = buckets[kind];
+                        const mat = kind === 'glow' ? this.rigGlowMat() : (mats[kind] = mats[kind] || this.rigMaterial(kind, rim));
+                        const mesh = new THREE.Mesh(this.mergeParts(parts, kind), mat);
+                        mesh.castShadow = kind !== 'glow' && parts.some((p) => p.mesh.castShadow);
+                        parts.forEach((p) => p.parent.remove(p.mesh));
+                        node.add(mesh);
+                    }
+                    // Fixed sockets that are now empty can go
+                    fixedKids.forEach((f) => {
+                        let left = false;
+                        f.traverse((o) => { if (o !== f && (o.isMesh || !o.userData.fixed)) left = true; });
+                        if (!left) node.remove(f);
+                    });
+                }
+            }
+
+            mergeParts(parts, kind) {
+                const glow = kind === 'glow';
+                const emisOf = (m) => (m.emissive ? m.emissive.clone().multiplyScalar(m.emissiveIntensity) : new THREE.Color(0));
+                let key = 'bake|' + kind;
+                for (const p of parts) {
+                    key += '|' + p.mesh.geometry.uuid + ':' + p.mesh.material.color.getHexString();
+                    if (!glow) key += ':' + emisOf(p.mesh.material).getHexString();
+                    const e = p.mtx.elements;
+                    for (let i = 0; i < 16; i++) key += ',' + Math.round(e[i] * 1000);
+                }
+                return this.geo(key, () => {
+                    const geos = parts.map((p) => {
+                        const g = p.mesh.geometry.index ? p.mesh.geometry.toNonIndexed() : p.mesh.geometry.clone();
+                        g.applyMatrix4(p.mtx);
+                        return g;
+                    });
+                    let count = 0;
+                    geos.forEach((g) => { count += g.attributes.position.count; });
+                    const pos = new Float32Array(count * 3);
+                    const col = new Float32Array(count * 3);
+                    const nor = glow ? null : new Float32Array(count * 3);
+                    const emi = glow ? null : new Float32Array(count * 3);
+                    let o = 0;
+                    geos.forEach((g, i) => {
+                        const n = g.attributes.position.count;
+                        pos.set(g.attributes.position.array, o * 3);
+                        if (nor) nor.set(g.attributes.normal.array, o * 3);
+                        const c = parts[i].mesh.material.color;
+                        const em = glow ? null : emisOf(parts[i].mesh.material);
+                        for (let k = (o) * 3, end = (o + n) * 3; k < end; k += 3) {
+                            col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
+                            if (emi) { emi[k] = em.r; emi[k + 1] = em.g; emi[k + 2] = em.b; }
+                        }
+                        o += n;
+                        g.dispose();
+                    });
+                    const out = new THREE.BufferGeometry();
+                    out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+                    out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+                    if (nor) out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+                    if (emi) out.setAttribute('emis', new THREE.BufferAttribute(emi, 3));
+                    out.computeBoundingSphere();
+                    return out;
+                });
+            }
+
             part(parent, geometry, material, pos, rot, scale, shadow) {
                 const m = new THREE.Mesh(geometry, material);
                 if (pos) m.position.set(pos[0], pos[1], pos[2]);
@@ -3790,9 +4103,10 @@
             }
 
             finishRig(root, body, cfg) {
+                this.bakeRig(root, cfg.rim || RIM_FOE);
                 const flashMats = [];
                 root.traverse((o) => {
-                    if (o.isMesh && o.material && o.material.isMeshStandardMaterial) {
+                    if (o.isMesh && o.material && o.material.isMeshStandardMaterial && !flashMats.some((f) => f.m === o.material)) {
                         flashMats.push({ m: o.material, base: o.material.emissive.getHex() });
                     }
                 });
@@ -3836,16 +4150,27 @@
                 });
             }
 
+            // Shared walk / attack / flinch animation for every creature. Foes lean into the march,
+            // sway their shoulders, look about while idle, wind up and lunge when they strike,
+            // and snap back with a squash when your blade lands.
             animateRig(rig, dt, moving, speed) {
                 rig.walkBlend += ((moving ? 1 : 0) - rig.walkBlend) * Math.min(1, dt * 10);
                 rig.walkPhase += dt * speed * rig.cadence * (0.2 + 0.8 * rig.walkBlend);
-                const s = Math.sin(rig.walkPhase) * rig.legSwing * rig.walkBlend;
-                const idle = Math.sin(rig.walkPhase * 0.5) * 0.06 * (1 - rig.walkBlend);
+                rig.t = (rig.t || Math.random() * 9) + dt;
+                const wb = rig.walkBlend;
+                const s = Math.sin(rig.walkPhase) * rig.legSwing * wb;
+                const idle = Math.sin(rig.walkPhase * 0.5) * 0.06 * (1 - wb);
+                const scared = rig.scared > 0;
+                if (scared) rig.scared -= dt;
 
                 rig.legs[0].rotation.x = s;
                 rig.legs[1].rotation.x = -s;
-                rig.armL.rotation.x = rig.armRestL - s * rig.armSwing + idle;
+                rig.armL.rotation.x = scared
+                    ? -2.7 + Math.sin(rig.t * 17) * 0.4
+                    : rig.armRestL - s * rig.armSwing + idle;
 
+                let lunge = 0;
+                let squash = 0;
                 if (rig.swing > 0 && rig.bite) {
                     // Leerlaffers snap with the jaws instead of swinging an arm
                     rig.swing -= dt;
@@ -3853,24 +4178,62 @@
                     rig.head.rotation.x = Math.sin(p * Math.PI) * 0.55;
                     rig.head.position.z = rig.headZ + Math.sin(p * Math.PI) * 0.18;
                     rig.armR.rotation.x = rig.armRestR + s * rig.armSwing;
+                    lunge = Math.sin(p * Math.PI) * 0.12;
                 } else if (rig.swing > 0) {
-                    // Overhead wind-up, then a downward slam
+                    // Quick wind-up leaning back, a hard slam with a lunge, then a heavy recovery
                     rig.swing -= dt;
                     const p = 1 - Math.max(0, rig.swing) / rig.swingMax;
-                    const top = -2.7;
-                    const end = -0.2;
-                    rig.armR.rotation.x = p < 0.45
-                        ? rig.armRestR + (top - rig.armRestR) * (p / 0.45)
-                        : top + (end - top) * ((p - 0.45) / 0.55);
+                    const top = -2.8;
+                    const end = -0.15;
+                    if (p < 0.3) {
+                        const q = p / 0.3;
+                        rig.armR.rotation.x = rig.armRestR + (top - rig.armRestR) * (1 - (1 - q) * (1 - q));
+                        lunge = -0.14 * q;
+                    } else if (p < 0.5) {
+                        const q = (p - 0.3) / 0.2;
+                        rig.armR.rotation.x = top + (end - top) * q * q;
+                        lunge = -0.14 + 0.48 * q;
+                        squash = 0.09 * q;
+                    } else {
+                        const q = (p - 0.5) / 0.5;
+                        rig.armR.rotation.x = end;
+                        lunge = 0.34 * (1 - q) * (1 - q);
+                        squash = 0.09 * (1 - q);
+                    }
+                } else if (scared && !rig.lantern) {
+                    rig.armR.rotation.x = -2.5 + Math.sin(rig.t * 17 + 1.6) * 0.4;
                 } else {
                     rig.armR.rotation.x = rig.armRestR + s * rig.armSwing - idle;
                 }
 
-                rig.body.position.y = Math.abs(Math.cos(rig.walkPhase)) * rig.bob * rig.walkBlend;
-                rig.body.rotation.z = 0;
+                // Flinch when struck
+                let recoil = 0;
+                if (rig.hit > 0) {
+                    rig.hit -= dt;
+                    const h = Math.max(0, rig.hit) / rig.hitMax;
+                    recoil = Math.sin(h * Math.PI) * (rig.heavy ? 0.18 : 0.42);
+                    squash -= Math.sin(h * Math.PI) * 0.12;
+                }
+
+                const breath = Math.sin(rig.t * 2.4) * 0.025 * (1 - wb);
+                rig.body.position.y = Math.abs(Math.cos(rig.walkPhase)) * rig.bob * wb;
+                rig.body.rotation.x = (rig.lean || 0) * wb + lunge - recoil;
+                rig.body.rotation.z = Math.sin(rig.walkPhase) * (rig.sway || 0) * wb;
+                rig.body.scale.set(1 + squash * 0.6, 1 - squash + breath, 1 + squash * 0.6);
+                if (rig.head) rig.head.rotation.z = 0;
                 if (rig.bite && rig.swing <= 0) {
                     rig.head.rotation.x = Math.sin(rig.walkPhase * 2) * 0.06;
                     rig.head.position.z = rig.headZ;
+                } else if (rig.head && !rig.bite) {
+                    // Heads bob with the stride, glance about when standing, look back over the shoulder when fleeing
+                    rig.head.rotation.x = -(rig.lean || 0) * 0.6 * wb + Math.sin(rig.walkPhase * 2) * 0.05 * wb + recoil * 0.8;
+                    rig.head.rotation.y = scared
+                        ? Math.sin(rig.t * 3) * 0.9
+                        : Math.sin(rig.t * 0.8 + (rig.walkPhase % 3)) * 0.35 * (1 - wb);
+                }
+                if (rig.tail) {
+                    rig.tail.rotation.x = -2.2 + Math.sin(rig.walkPhase * 2) * 0.18 * wb + 0.25 * (1 - wb);
+                    rig.tail.rotation.z = Math.sin(rig.t * (5 + 7 * wb)) * 0.35;
                 }
                 if (rig.torch) {
                     rig.torchT = (rig.torchT || Math.random() * 9) + dt;
@@ -3884,13 +4247,30 @@
                 }
             }
 
+            // Deaths: the small fry get knocked flying away from the knight and land on their backs,
+            // sides or in a spin; wolves drop on their flank; trolls and giants topple face-first.
             spawnCorpse(mesh, rig, dur, heavy = false) {
                 mesh.children.forEach((c) => { if (c.userData && c.userData.fill) c.visible = false; });
+                const c = { mesh, rig, t: 0, dur, heavy, landed: false, style: 'back', kx: 0, kz: 0, side: Math.random() < 0.5 ? -1 : 1, spin: 0 };
                 if (rig) {
                     rig.flash = 0;
+                    rig.hit = 0;
                     this.setFlash(rig, false);
+                    rig.body.scale.set(1, 1, 1);
+                    if (rig.head) rig.head.rotation.set(0, 0, 0);
+                    const r = Math.random();
+                    c.style = rig.heavy ? 'face' : rig.quad ? 'side' : r < 0.6 ? 'back' : r < 0.85 ? 'side' : 'spin';
+                    if (!rig.heavy) {
+                        const dx = mesh.position.x - this.player.x;
+                        const dz = mesh.position.z - this.player.z;
+                        const d = Math.hypot(dx, dz) || 1;
+                        const push = rig.quad ? 2.2 : 3.4;
+                        c.kx = (dx / d) * push;
+                        c.kz = (dz / d) * push;
+                        c.spin = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 4);
+                    }
                 }
-                this.corpses.push({ mesh, rig, t: 0, dur, heavy, landed: false });
+                this.corpses.push(c);
             }
 
             // --- CREATURE MODELS (all face +Z) ---
@@ -3926,10 +4306,28 @@
                 });
                 this.part(head, G('gob_nose', () => new THREE.ConeGeometry(0.05, 0.18, 4)), skin, [0, -0.03, 0.23], [Math.PI / 2, 0, 0]);
                 [-0.085, 0.085].forEach((x) => {
-                    this.part(head, G('gob_eye', () => new THREE.BoxGeometry(0.08, 0.045, 0.03)), eyes, [x, 0.05, 0.205]);
+                    this.part(head, G('gob_eye2', () => new THREE.BoxGeometry(0.105, 0.065, 0.03)), eyes, [x, 0.045, 0.205], [0, 0, x > 0 ? 0.25 : -0.25]);
                 });
                 const bone = this.mat(0xd6d3c4, { r: 0.6 });
                 const paint = this.mat(0x991b1b, { r: 0.8 });
+                // Scowl: heavy brows, underbite jaw, a pair of tusks and a dark mouth
+                const brow = this.mat(0x1f2e08, { r: 0.9 });
+                [-1, 1].forEach((sd) => {
+                    this.part(head, G('gob_brow', () => new THREE.BoxGeometry(0.13, 0.04, 0.05)), brow, [sd * 0.09, 0.115, 0.2], [0, 0, sd * 0.45]);
+                    this.part(head, G('gob_tusk', () => new THREE.ConeGeometry(0.026, 0.12, 4)), bone, [sd * 0.08, -0.08, 0.205], [0.15, 0, 0]);
+                });
+                this.part(head, G('gob_jaw', () => new THREE.BoxGeometry(0.27, 0.1, 0.17)), skin, [0, -0.145, 0.11]);
+                this.part(head, G('gob_mouth', () => new THREE.BoxGeometry(0.17, 0.03, 0.02)), this.mat(0x1a0a05, { r: 1 }), [0, -0.105, 0.2]);
+                // Pot belly, rope belt with a skull for a buckle
+                this.part(body, G('gob_belly', () => new THREE.SphereGeometry(0.2, 7, 5)), skin, [0, 0.6, 0.13], null, [1, 0.9, 0.85]);
+                this.part(body, G('gob_belt', () => new THREE.CylinderGeometry(0.25, 0.27, 0.07, 7)), leather, [0, 0.54, 0.02]);
+                this.part(body, G('gob_skullbuckle', () => new THREE.SphereGeometry(0.058, 6, 4)), bone, [0, 0.55, 0.27], null, [1, 1.1, 0.8]);
+                this.part(body, G('gob_flap', () => new THREE.BoxGeometry(0.16, 0.2, 0.03)), rag, [0, 0.41, 0.25], [-0.15, 0, 0]);
+                if (variant === 'raider' && Math.random() < 0.55) {
+                    // A scrap of armour lashed to one shoulder
+                    this.part(body, G('gob_pauldron', () => new THREE.SphereGeometry(0.14, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2)), iron, [-0.3, 0.86, 0.05], [0, 0, 0.55], [1.1, 0.8, 1.1]);
+                    this.part(body, G('gob_pspike', () => new THREE.ConeGeometry(0.03, 0.14, 4)), bone, [-0.38, 0.97, 0.05], [0, 0, 0.55]);
+                }
                 if (variant === 'archer') {
                     this.part(head, G('gob_hood', () => new THREE.ConeGeometry(0.28, 0.46, 7)), this.mat(0x1c1917, { r: 0.95 }), [0, 0.16, -0.05], [-0.15, 0, 0]);
                 } else if (variant === 'sapper' || Math.random() < 0.35) {
@@ -3999,7 +4397,9 @@
                         this.part(armR, G('gob_spear', () => new THREE.CylinderGeometry(0.022, 0.022, 1.3, 5)), this.mat(0x4a2c17, { r: 0.9 }), [0, -0.41, 0.3], [Math.PI / 2, 0, 0]);
                         this.part(armR, G('gob_spearhead', () => new THREE.ConeGeometry(0.05, 0.2, 4)), iron, [0, -0.41, 1.0], [Math.PI / 2, 0, 0]);
                     } else {
-                        this.part(armR, G('gob_blade', () => new THREE.BoxGeometry(0.035, 0.2, 0.38)), iron, [0, -0.36, 0.38]);
+                        this.part(armR, G('gob_cleaver', () => new THREE.BoxGeometry(0.04, 0.26, 0.44)), iron, [0, -0.34, 0.41]);
+                        this.part(armR, G('gob_edge', () => new THREE.BoxGeometry(0.046, 0.045, 0.45)), this.mat(0xd8dee6, { m: 0.85, r: 0.2 }), [0, -0.47, 0.41]);
+                        this.part(armR, G('gob_notch', () => new THREE.BoxGeometry(0.05, 0.07, 0.07)), leather, [0, -0.25, 0.58]);
                     }
                     if (Math.random() < 0.28) {
                         // Torch-bearer: a burning brand where the buckler would be
@@ -4020,6 +4420,7 @@
                         legs, armL, armR,
                         armRestL, armRestR, armSwing,
                         legSwing: 0.75, bob: 0.07, cadence: 3.6, swingMax: 0.3,
+                        head, lean: 0.22, sway: 0.09,
                         ...extra
                     })
                 };
@@ -4038,6 +4439,8 @@
                 const iron = this.mat(0x2e2a27, { m: 0.35, r: 0.6 });
                 const wood = this.mat(0x4a2c17, { r: 0.9 });
                 const eyes = this.glow(0xf97316);
+                const wart = this.mat(ashen ? 0x4a3f38 : 0x5f6b3a, { r: 0.85 });
+                const moss = this.mat(ashen ? 0x1f1b18 : 0x557a1f, { r: 1 });
 
                 const legs = [-0.38, 0.38].map((x) => {
                     const hip = this.pivot(body, x, 0.78, 0);
@@ -4061,6 +4464,14 @@
                         this.part(body, G('trl_seam', () => new THREE.BoxGeometry(0.05, 0.34, 0.05)), this.glowMat(0xff6a1a, 1, false), [x, y, z], [0.3, 0, r]);
                     });
                 }
+                // Moss and lichen grown over the shoulders, trophy skulls on the hide wrap
+                [[0.55, 2.0, -0.2, 0.3], [-0.2, 2.05, -0.35, -0.2], [0.2, 1.4, -0.68, 1.2]].forEach(([x, y, z, r]) => {
+                    this.part(body, G('trl_moss', () => new THREE.DodecahedronGeometry(0.24, 0)), moss, [x, y, z], [r, r, 0], [1.2, 0.45, 1]);
+                });
+                [-0.36, 0.36].forEach((x) => {
+                    this.part(body, G('trl_skull', () => new THREE.SphereGeometry(0.12, 6, 5)), bone, [x, 0.86, 0.64], null, [1, 1.05, 0.9]);
+                    this.part(body, G('trl_skulljaw', () => new THREE.BoxGeometry(0.13, 0.06, 0.08)), bone, [x, 0.75, 0.66]);
+                });
                 // Crude iron pauldron strapped to the left shoulder
                 this.part(body, G('trl_pauldron', () => new THREE.BoxGeometry(0.62, 0.22, 0.66)), iron, [-0.82, 1.95, 0.05], [0, 0, 0.35]);
 
@@ -4068,7 +4479,14 @@
                 const head = this.pivot(body, 0, 1.98, 0.6);
                 this.part(head, G('trl_head', () => new THREE.DodecahedronGeometry(0.34, 0)), skin, [0, 0, 0], null, [1.1, 0.85, 1], true);
                 this.part(head, G('trl_brow', () => new THREE.BoxGeometry(0.58, 0.13, 0.2)), skin, [0, 0.13, 0.22]);
-                this.part(head, G('trl_eyes', () => new THREE.BoxGeometry(0.38, 0.065, 0.05)), eyes, [0, 0.04, 0.3]);
+                [-1, 1].forEach((sd) => {
+                    this.part(head, G('trl_eye', () => new THREE.BoxGeometry(0.13, 0.085, 0.05)), eyes, [sd * 0.12, 0.035, 0.31], [0, 0, sd * 0.2]);
+                    this.part(head, G('trl_ear', () => new THREE.ConeGeometry(0.09, 0.3, 4)), skin, [sd * 0.4, 0.04, -0.02], [0, 0, -sd * 1.35]);
+                });
+                this.part(head, G('trl_nose', () => new THREE.DodecahedronGeometry(0.1, 0)), skin, [0, -0.04, 0.37], null, [1, 0.8, 1.2]);
+                [[0.2, 0.18, 0.24], [-0.24, -0.05, 0.27], [0.08, 0.26, 0.1]].forEach((p) => {
+                    this.part(head, G('trl_wart', () => new THREE.SphereGeometry(0.04, 5, 3)), wart, p);
+                });
                 this.part(head, G('trl_jaw', () => new THREE.BoxGeometry(0.52, 0.2, 0.36)), skin, [0, -0.2, 0.12]);
                 [-0.17, 0.17].forEach((x) => {
                     this.part(head, G('trl_tusk', () => new THREE.ConeGeometry(0.05, 0.24, 4)), bone, [x, -0.06, 0.3], [0.2, 0, 0]);
@@ -4081,7 +4499,12 @@
                     this.part(arm, G('trl_upper', () => new THREE.CylinderGeometry(0.21, 0.17, 0.72, 7)), skin, [0, -0.34, 0], null, null, true);
                     this.part(arm, G('trl_fore', () => new THREE.CylinderGeometry(0.18, 0.24, 0.6, 7)), skin, [0, -0.92, 0]);
                     this.part(arm, G('trl_fist', () => new THREE.DodecahedronGeometry(0.25, 0)), skin, [0, -1.3, 0.04]);
+                    // Broken manacle: it slipped its chains once already
+                    this.part(arm, G('trl_cuff', () => new THREE.CylinderGeometry(0.27, 0.27, 0.16, 8)), iron, [0, -1.02, 0]);
                 });
+                for (let k = 0; k < 3; k++) {
+                    this.part(armL, G('trl_link', () => new THREE.TorusGeometry(0.075, 0.025, 4, 8)), iron, [0, -1.15 - k * 0.12, -0.24], [0, k % 2 ? Math.PI / 2 : 0, 0]);
+                }
 
                 // Tree-trunk club studded with iron spikes
                 const club = this.part(armR, G('trl_club', () => new THREE.CylinderGeometry(0.25, 0.1, 1.5, 7)), wood, [0, -1.3, 0.72], [Math.PI / 2, 0, 0], null, true);
@@ -4099,7 +4522,8 @@
                     rig: this.finishRig(root, body, {
                         legs, armL, armR,
                         armRestL: -0.15, armRestR: -0.35, armSwing: 0.45,
-                        legSwing: 0.5, bob: 0.12, cadence: 2.6, swingMax: 0.45
+                        legSwing: 0.5, bob: 0.12, cadence: 2.6, swingMax: 0.45,
+                        head, lean: 0.12, sway: 0.07, heavy: true
                     })
                 };
             }
@@ -4143,12 +4567,27 @@
                 const legs = [leg(-0.17, -0.48, 0.66), leg(0.17, -0.48, 0.66)];
                 const armL = leg(-0.18, 0.4, 0.68);
                 const armR = leg(0.18, 0.4, 0.68);
-                const tail = this.part(body, G('wrg_tail', () => new THREE.ConeGeometry(0.08, 0.6, 5)), fur, [0, 0.9, -0.82], [-2.2, 0, 0]);
+                const tail = this.pivot(body, 0, 1.08, -0.58);
+                tail.rotation.x = -2.2;
+                this.part(tail, G('wrg_tail', () => new THREE.ConeGeometry(0.08, 0.6, 5)), fur, [0, 0.3, 0]);
+                this.part(tail, G('wrg_tailtip', () => new THREE.ConeGeometry(0.05, 0.22, 4)), dark, [0, 0.62, 0]);
+                // Shaggy ruff around the jaw and shoulders
+                [-1, 1].forEach((sd) => {
+                    this.part(head, G('wrg_ruff', () => new THREE.ConeGeometry(0.08, 0.26, 4)), dark, [sd * 0.18, -0.06, -0.02], [0, 0, sd * 1.25]);
+                    this.part(body, G('wrg_tuft', () => new THREE.ConeGeometry(0.09, 0.3, 4)), dark, [sd * 0.3, 1.0, 0.32], [-0.4, 0, -sd * 0.7]);
+                });
+                if (Math.random() < 0.4) {
+                    // A bleached skull worn as a war-mask, horns and all
+                    this.part(head, G('wrg_mask', () => new THREE.BoxGeometry(0.36, 0.13, 0.3)), bone, [0, 0.13, 0.12]);
+                    [-1, 1].forEach((sd) => {
+                        this.part(head, G('wrg_mhorn', () => new THREE.ConeGeometry(0.04, 0.24, 4)), bone, [sd * 0.15, 0.24, 0.04], [-0.5, 0, -sd * 0.5]);
+                    });
+                }
 
                 return {
                     root,
                     rig: this.finishRig(root, body, {
-                        legs, armL, armR, head, headZ: 0.68, tail, bite: true,
+                        legs, armL, armR, head, headZ: 0.68, tail, bite: true, lean: 0, sway: 0, quad: true,
                         armRestL: 0, armRestR: 0, armSwing: 0.9,
                         legSwing: 0.85, bob: 0.1, cadence: 5.0, swingMax: 0.32
                     })
@@ -4193,6 +4632,12 @@
                 this.part(body, G('gnt_trim', () => new THREE.BoxGeometry(1.66, 0.1, 0.27)), gold, [0, 2.08, 0.67]);
                 this.part(body, G('gnt_rune', () => new THREE.OctahedronGeometry(0.24, 0)), rune, [0, 2.66, 0.8]);
 
+                // Tattered war-cape, and chains slung across the chest
+                this.part(body, G('gnt_cape', () => new THREE.BoxGeometry(2.0, 2.3, 0.1)), this.mat(0x3f0d0d, { r: 0.95 }), [0, 2.15, -0.72], [0.12, 0, 0], null, true);
+                this.part(body, G('gnt_capehem', () => new THREE.BoxGeometry(2.04, 0.1, 0.13)), gold, [0, 1.02, -0.86], [0.12, 0, 0]);
+                for (let k = 0; k < 6; k++) {
+                    this.part(body, G('gnt_link', () => new THREE.TorusGeometry(0.11, 0.035, 4, 8)), iron, [-0.7 + k * 0.28, 3.1 - k * 0.2, 0.82], [0, k % 2 ? Math.PI / 2 : 0, -0.6]);
+                }
                 // Spiked pauldrons
                 [-1, 1].forEach((s) => {
                     this.part(body, G('gnt_pauldron', () => new THREE.DodecahedronGeometry(0.62, 0)), darkIron, [s * 1.12, 3.18, 0], null, null, true);
@@ -4207,6 +4652,10 @@
                 this.part(head, G('gnt_nasal', () => new THREE.BoxGeometry(0.12, 0.4, 0.1)), iron, [0, -0.02, 0.43]);
                 this.part(head, G('gnt_eyes', () => new THREE.BoxGeometry(0.6, 0.09, 0.05)), eyes, [0, 0.06, 0.41]);
                 this.part(head, G('gnt_beard', () => new THREE.BoxGeometry(0.66, 0.3, 0.16)), beard, [0, -0.32, 0.38]);
+                [-1, 1].forEach((sd) => {
+                    this.part(head, G('gnt_braid', () => new THREE.CylinderGeometry(0.07, 0.05, 0.42, 5)), beard, [sd * 0.2, -0.64, 0.42]);
+                    this.part(head, G('gnt_braidring', () => new THREE.CylinderGeometry(0.085, 0.085, 0.07, 6)), gold, [sd * 0.2, -0.72, 0.42]);
+                });
                 [-1, 1].forEach((s) => {
                     this.part(head, G('gnt_horn', () => new THREE.ConeGeometry(0.13, 0.65, 5)), bone, [s * 0.58, 0.48, 0], [0, 0, -s * 0.85]);
                 });
@@ -4224,13 +4673,19 @@
                 this.part(armR, G('gnt_haft', () => new THREE.CylinderGeometry(0.08, 0.08, 2.0, 6)), wood, [0, -1.55, 0.75], [Math.PI / 2, 0, 0]);
                 this.part(armR, G('gnt_maul', () => new THREE.BoxGeometry(0.85, 0.75, 0.75)), darkIron, [0, -1.55, 1.75], null, null, true);
                 this.part(armR, G('gnt_band', () => new THREE.BoxGeometry(0.9, 0.8, 0.14)), gold, [0, -1.55, 1.75]);
+                // Rune burned into the maul's striking face
+                this.part(armR, G('gnt_maulrune', () => new THREE.OctahedronGeometry(0.18, 0)), rune, [0, -1.55, 2.13], null, [1, 1.2, 0.35]);
+                [-1, 1].forEach((sd) => {
+                    this.part(armR, G('gnt_maulrune2', () => new THREE.BoxGeometry(0.05, 0.4, 0.08)), rune, [sd * 0.43, -1.55, 1.75]);
+                });
 
                 return {
                     root,
                     rig: this.finishRig(root, body, {
                         legs, armL, armR,
                         armRestL: -0.15, armRestR: -0.3, armSwing: 0.35,
-                        legSwing: 0.42, bob: 0.16, cadence: 2.3, swingMax: 0.6
+                        legSwing: 0.42, bob: 0.16, cadence: 2.3, swingMax: 0.6,
+                        head, lean: 0.07, sway: 0.05, heavy: true
                     })
                 };
             }
@@ -4253,6 +4708,8 @@
                 const frame = this.mat(0x3f3f46, { m: 0.7, r: 0.4 });
                 const burlap = this.mat(0x92703a, { r: 0.95 });
                 const lamp = this.glow(0xfef08a);
+                const mantle = this.mat(pick([0x44403c, 0x57381c, 0x3f3a2f, 0x6b4a2a]), { r: 0.92 });
+                const satchel = this.mat(0x6b4423, { r: 0.85 });
 
                 const legs = [-0.1, 0.1].map((x) => {
                     const hip = this.pivot(body, x, 0.5, 0);
@@ -4268,10 +4725,34 @@
                 // Head with hood up or bare hair
                 const head = this.pivot(body, 0, 1.42, 0.03);
                 this.part(head, G('ref_head', () => new THREE.SphereGeometry(0.16, 8, 6)), skin, [0, 0, 0], null, null, true);
-                if (!isChild && Math.random() < 0.6) {
+                // Faces you can read from the wall: eyes, a nose, worried brows
+                [-1, 1].forEach((sd) => {
+                    this.part(head, G('ref_eye', () => new THREE.BoxGeometry(0.035, 0.045, 0.02)), dark, [sd * 0.058, 0.015, 0.148]);
+                    this.part(head, G('ref_brow', () => new THREE.BoxGeometry(0.06, 0.018, 0.02)), hair, [sd * 0.058, 0.06, 0.145], [0, 0, -sd * 0.35]);
+                });
+                this.part(head, G('ref_nose', () => new THREE.BoxGeometry(0.035, 0.05, 0.04)), skin, [0, -0.015, 0.16]);
+                const look = Math.random();
+                if (!isChild && look < 0.45) {
                     this.part(head, G('ref_hood', () => new THREE.SphereGeometry(0.2, 8, 6)), cloak, [0, 0.03, -0.06]);
                 } else {
                     this.part(head, G('ref_hair', () => new THREE.SphereGeometry(0.168, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.55)), hair, [0, 0.02, -0.02]);
+                    if (!isChild && look < 0.7) {
+                        // Wide-brimmed straw hat
+                        const straw = this.mat(0xc9a25a, { r: 0.9 });
+                        this.part(head, G('ref_brim', () => new THREE.CylinderGeometry(0.28, 0.28, 0.025, 10)), straw, [0, 0.1, 0]);
+                        this.part(head, G('ref_crown', () => new THREE.CylinderGeometry(0.12, 0.15, 0.13, 8)), straw, [0, 0.17, 0]);
+                    } else if (!isChild && look < 0.82) {
+                        this.part(head, G('ref_cap', () => new THREE.SphereGeometry(0.175, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2)), dark, [0, 0.03, -0.01]);
+                    }
+                }
+                if (!isChild && Math.random() < 0.3) {
+                    this.part(head, G('ref_beard', () => new THREE.BoxGeometry(0.2, 0.15, 0.08)), hair, [0, -0.1, 0.11]);
+                }
+                // Shoulder mantle over the cloak, and a satchel slung across
+                this.part(body, G('ref_mantle', () => new THREE.CylinderGeometry(0.17, 0.27, 0.16, 8)), mantle, [0, 1.22, 0]);
+                if (!isChild) {
+                    this.part(body, G('ref_strap', () => new THREE.BoxGeometry(0.05, 0.55, 0.04)), satchel, [0.02, 1.0, 0.2], [0.25, 0, 0.75]);
+                    this.part(body, G('ref_satchel', () => new THREE.BoxGeometry(0.1, 0.18, 0.2)), satchel, [-0.27, 0.8, 0.05], [0, 0, 0.12]);
                 }
 
                 // Arms: lantern held out in front on the right
@@ -4307,7 +4788,8 @@
                     rig: this.finishRig(root, body, {
                         legs, armL, armR,
                         armRestL: -0.1, armRestR: -0.55, armSwing: 0.5,
-                        legSwing: 0.8, bob: 0.06, cadence: 4.2, swingMax: 0.3
+                        legSwing: 0.8, bob: 0.06, cadence: 4.2, swingMax: 0.3,
+                        head, lean: 0.12, sway: 0.05, rim: RIM_ALLY, lantern: !o.tool
                     })
                 };
             }
@@ -4830,6 +5312,7 @@
                 if (this.state !== 'PLAYING' || this.player.bashCooldown > 0) return;
 
                 this.player.bashCooldown = this.player.bashCooldownMax;
+                this.player.bashAnim = 0.32;
                 sound.playBash();
                 this.vibrate(45);
                 this.addScreenShake(0.32, 0.4);
@@ -4897,6 +5380,7 @@
                 enemy.hp -= dmg;
                 if (enemy.rig) {
                     enemy.rig.flash = 0.09;
+                    enemy.rig.hit = enemy.rig.hitMax = crit || dmg >= 35 ? 0.26 : 0.16;
                     this.setFlash(enemy.rig, true);
                 }
                 const corpseDur = enemy.type === 'giant' ? 0.85 : enemy.type === 'troll' ? 0.6 : 0.4;
@@ -4964,6 +5448,11 @@
                 }
                 const mitigated = Math.max(2, Math.round(amount * (1 - this.player.armor)));
                 this.player.hp = Math.max(0, this.player.hp - mitigated);
+                this.player.hitAnim = 0.25;
+                if (this.kRig) {
+                    this.kRig.flash = 0.12;
+                    this.setFlash(this.kRig, true, 0x7a1010);
+                }
                 sound.playImpact(false);
                 this.vibrate(mitigated >= 20 ? 70 : 30);
                 this.addScreenShake(0.22, 0.28);
@@ -5633,11 +6122,6 @@
 
                     moveAngle = Math.atan2(normX, normZ);
 
-                    if (this.playerCape) {
-                        this.playerCape.rotation.x = 0.42 + Math.sin(this.elapsed * 18) * 0.12;
-                    }
-                } else if (this.playerCape) {
-                    this.playerCape.rotation.x = 0.2 + Math.sin(this.elapsed * 5) * 0.05;
                 }
                 this.playerMesh.position.set(this.player.x, 0, this.player.z);
                 // The gold command ring dims while the roll recovers and flares when it's back
@@ -5772,18 +6256,8 @@
                     });
                 }
 
-                if (this.player.swingAnim > 0) {
-                    this.player.swingAnim -= dt;
-                    const swingProgress = 1 - (this.player.swingAnim / 0.22);
-                    this.swordPivot.rotation.y = -1.15 + swingProgress * 2.3;
-                    const kick = Math.sin(Math.min(1, swingProgress) * Math.PI);
-                    this.bowGroup.position.z = 0.32 - kick * 0.12;
-                    this.staffGroup.rotation.x = kick * 0.55;
-                } else {
-                    this.swordPivot.rotation.y = -0.35;
-                    this.bowGroup.position.z = 0.32;
-                    this.staffGroup.rotation.x = 0;
-                }
+                if (this.player.swingAnim > 0) this.player.swingAnim -= dt;
+                this.animatePlayer(dt, mag > 0.05 && !rolling, rolling && P.rollT > 0);
                 if (P.weapon === 'staff') {
                     this.staffOrb.rotation.y += dt * 2.5;
                     this.staffOrb.scale.setScalar(1 + Math.sin(this.elapsed * 6) * 0.12);
@@ -6017,6 +6491,7 @@
                         }
                         this.animateRig(e.rig, dt, false, e.speed);
                         e.rig.body.rotation.z = Math.sin(this.elapsed * 24) * 0.14;
+                        if (e.rig.head && !e.rig.bite) e.rig.head.rotation.z = Math.sin(this.elapsed * 11) * 0.35;
                         continue;
                     }
 
@@ -6092,6 +6567,7 @@
                         if (targetRefugee) {
                             targetRefugee.hp -= e.damage * (1 - this.player.refugeeArmor);
                             targetRefugee.rig.flash = 0.18;
+                            targetRefugee.rig.scared = 2.5;
                             this.setFlash(targetRefugee.rig, true, 0xb91c1c);
                             this.spawnBurst(targetRefugee.mesh.position.x, 1.0, targetRefugee.mesh.position.z, 0xef4444, 4);
                         } else {
@@ -6528,8 +7004,28 @@
                     c.mesh.position.z -= scrollSpeed * dt;
                     const fall = Math.min(1, c.t / c.dur);
                     if (c.rig) {
-                        c.rig.body.rotation.x = -1.45 * fall * fall;
-                        c.rig.body.position.y = 0;
+                        const R = c.rig;
+                        const f2 = fall * fall;
+                        R.body.position.y = 0;
+                        R.body.rotation.set(0, 0, 0);
+                        if (c.style === 'face') R.body.rotation.x = 1.45 * f2;
+                        else if (c.style === 'side') R.body.rotation.z = c.side * 1.5 * f2;
+                        else R.body.rotation.x = -1.45 * f2;
+                        if (c.style === 'spin') R.body.rotation.y = c.spin * fall * 0.35;
+                        // Arms fling out and legs kick as they go down
+                        const fling = c.style === 'face' ? -2.2 : -2.6;
+                        R.armL.rotation.x += (fling - R.armL.rotation.x) * Math.min(1, dt * 12);
+                        R.armR.rotation.x += (fling * 0.8 - R.armR.rotation.x) * Math.min(1, dt * 12);
+                        R.legs[0].rotation.x = (c.style === 'face' ? 0.5 : -0.9) * fall;
+                        R.legs[1].rotation.x = (c.style === 'face' ? 0.2 : -0.4) * fall;
+                        if (c.kx || c.kz) {
+                            // Knocked back, with a little hop, sliding to a stop
+                            const slow = Math.max(0, 1 - c.t / (c.dur + 0.2));
+                            c.mesh.position.x = Math.max(X_MIN, Math.min(X_MAX, c.mesh.position.x + c.kx * slow * dt));
+                            c.mesh.position.z += c.kz * slow * dt;
+                            if (fall < 1) c.mesh.position.y = Math.sin(Math.PI * fall) * 0.32;
+                            else if (!c.landed) c.mesh.position.y = 0;
+                        }
                     }
                     if (fall >= 1 && !c.landed) {
                         c.landed = true;
@@ -7219,6 +7715,7 @@
                                 if (r.hp > 0 && Math.hypot(r.mesh.position.x - ax, r.mesh.position.z - az) <= 0.5) {
                                     r.hp -= 9 * (1 - this.player.refugeeArmor);
                                     r.rig.flash = 0.18;
+                                    r.rig.scared = 2.5;
                                     this.setFlash(r.rig, true, 0xb91c1c);
                                     this.spawnBurst(ax, 1.0, az, 0xef4444, 4);
                                     remove = true;
