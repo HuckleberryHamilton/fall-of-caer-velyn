@@ -356,7 +356,7 @@
         <div id="hud-bottom" class="hidden pointer-events-none absolute bottom-0 inset-x-0 p-5 flex items-end justify-between z-20" style="padding-bottom: max(1.25rem, env(safe-area-inset-bottom));">
             <div id="hud-hint" class="bg-stone-950/65 backdrop-blur-sm border border-stone-800/80 rounded-2xl px-3 py-2 max-w-[205px] transition-opacity duration-700">
                 <div class="text-[11px] text-stone-300 leading-snug">
-                    <span class="text-amber-400 font-semibold">Drag</span> to move, <span class="text-amber-400 font-semibold">flick twice</span> to roll. Walk beside <span class="text-emerald-400 font-semibold">green cloaks</span> to nudge them, behind to hurry, ahead to halt.
+                    <span class="text-amber-400 font-semibold">Drag</span> to move, <span class="text-amber-400 font-semibold">flick</span> to roll. Walk beside <span class="text-emerald-400 font-semibold">green cloaks</span> to nudge them, behind to hurry, ahead to halt.
                 </div>
             </div>
 
@@ -403,7 +403,7 @@
                 <button id="btn-start" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 text-stone-950 font-cinzel font-extrabold text-lg tracking-wider shadow-[0_0_30px_rgba(245,158,11,0.5)] border border-amber-300 active:scale-95 transition-transform animate-pulse-slow">
                     HOLD THE REARGUARD
                 </button>
-                <div class="mt-2.5 text-[11px] text-stone-400">Drag to move • Double-flick to roll • Bash • Swap weapons</div>
+                <div class="mt-2.5 text-[11px] text-stone-400">Drag to move • Flick to roll • Bash • Swap weapons</div>
                 <div id="start-best" class="mt-1.5 text-[11px] font-semibold text-amber-300/80"></div>
                 <button id="btn-lore" class="lore-open-btn">📜 Book of Fates <span id="lore-btn-count" class="lore-btn-count"></span><span id="lore-btn-new" class="lore-new hidden">NEW</span></button>
             </div>
@@ -1316,7 +1316,6 @@
                 this.event = null;
                 this.eventTimer = 28;
                 this.lastEventType = null;
-                this.lastFlick = null;
                 this.lastKeyTap = null;
                 this.hapticsOn = store.get('caerVelyn.haptics', true);
                 this.lastVibrate = 0;
@@ -3521,7 +3520,6 @@
                 this.clearEvent();
                 this.eventTimer = 28;
                 this.lastEventType = null;
-                this.lastFlick = null;
                 this.scrollSpeed = this.baseScrollSpeed;
                 const ftLayer = document.getElementById('floating-text-layer');
                 if (ftLayer) ftLayer.innerHTML = '';
@@ -6523,17 +6521,10 @@
             }
 
             // =====================================================================
-            // ROLL — two quick flicks the same way (or Shift / double-tap a key)
+            // ROLL — one quick flick (or Shift / double-tap a key)
             // =====================================================================
             registerFlick(dx, dy) {
-                const now = performance.now();
-                const prev = this.lastFlick;
-                if (prev && now - prev.t < 480 && dx * prev.x + dy * prev.y > 0.6) {
-                    this.lastFlick = null;
-                    this.triggerRollScreen(dx + prev.x, dy + prev.y);
-                } else {
-                    this.lastFlick = { t: now, x: dx, y: dy };
-                }
+                this.triggerRollScreen(dx, dy);
             }
 
             triggerRollScreen(sx, sy) {
@@ -7691,12 +7682,13 @@
 
                 const endJoystick = (e) => {
                     if (this.joystick.active && e.pointerId === this.joystick.pointerId) {
-                        // A short, quick swipe is a flick; two the same way within half a second = roll
+                        // A short, quick swipe is a flick, and one flick rolls that way.
+                        // The bar is a touch higher than before (longer, quicker) so a nudge on the stick never rolls by accident.
                         const held = performance.now() - (this.joystick.downT || 0);
                         const fx = this.joystick.rawX || 0;
                         const fy = this.joystick.rawY || 0;
                         const fd = Math.hypot(fx, fy);
-                        if (e.type === 'pointerup' && this.state === 'PLAYING' && held < 260 && fd > 22) {
+                        if (e.type === 'pointerup' && this.state === 'PLAYING' && held < 240 && fd > 28) {
                             this.registerFlick(fx / fd, fy / fd);
                         }
                         this.joystick.active = false;
