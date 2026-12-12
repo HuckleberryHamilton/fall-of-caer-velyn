@@ -23,6 +23,11 @@ The rule of thumb: **reuse 80%, add 20%.** If an idea needs a brand new engine, 
 
 ## 1. Market Siege
 
+> **Status: first version is in the game.** Tap **🔥 Event · Market Siege** on the title screen.
+> Five waves, eight stalls that burn and fall in, townsfolk to save, a kill streak, and two new
+> Fates (*The Market Holds* for winning, *Ash in the Market* for falling). The knobs to tune it are
+> `SIEGE_WAVES` and the `SIEGE_` numbers near the top of the game's script.
+
 > *The Market Quarter is burning, the gates behind it are shut, and the stalls are full of people who
 > didn't run in time. You are not retreating tonight. You are holding.*
 
@@ -76,6 +81,8 @@ shops and stalls, and you have to get them to the south edge before the fire or 
 - **Wave Boon:** surviving a wave without losing a refugee gives a bonus boon choice.
 
 ### New Fates for the Book
+- *The Market Holds* (built): held all five waves.
+- *Ash in the Market* (built): fell during the siege.
 - *Trampled at the Fish Stalls*: fell to a swarm of 30 or more at once.
 - *The Last Customer*: died inside a collapsing shop.
 - *Market Day*: saved every refugee in the siege (a good Fate, for bragging).

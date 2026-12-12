@@ -371,7 +371,7 @@
         </div>
 
         <!-- START SCREEN OVERLAY -->
-        <div id="screen-start" class="absolute inset-0 z-30 bg-gradient-to-b from-stone-950/80 via-stone-950/65 to-stone-950/90 backdrop-blur-[2px] flex flex-col justify-between p-6 text-center">
+        <div id="screen-start" class="scroll-y absolute inset-0 z-30 bg-gradient-to-b from-stone-950/80 via-stone-950/65 to-stone-950/90 backdrop-blur-[2px] flex flex-col justify-between p-6 text-center">
             <div class="mt-6">
                 <div class="inline-block px-3 py-1 rounded-full bg-amber-950/80 border border-amber-600/50 text-amber-300 text-[11px] font-semibold tracking-widest uppercase mb-3">
                     One-Handed Isometric Rearguard
@@ -405,6 +405,11 @@
                 </button>
                 <div class="mt-2.5 text-[11px] text-stone-400">Drag to move • Flick to roll • Bash • Swap weapons</div>
                 <div id="start-best" class="mt-1.5 text-[11px] font-semibold text-amber-300/80"></div>
+                <button id="btn-siege" class="w-full mt-3 py-2 rounded-2xl bg-orange-950/90 border border-orange-500/70 text-orange-200 font-cinzel font-bold text-sm tracking-wider shadow-lg active:scale-95 transition-transform">
+                    🔥 EVENT · MARKET SIEGE
+                    <span class="block text-[10px] font-semibold tracking-wide text-stone-300" style="font-family: inherit;">Hold the burning market through five waves</span>
+                </button>
+                <div id="start-siege-best" class="mt-1 text-[11px] font-semibold text-amber-300/80"></div>
                 <button id="btn-lore" class="lore-open-btn">📜 Book of Fates <span id="lore-btn-count" class="lore-btn-count"></span><span id="lore-btn-new" class="lore-new hidden">NEW</span></button>
             </div>
         </div>
@@ -475,6 +480,7 @@
                     STAND THE WALL AGAIN
                 </button>
                 <button id="btn-end-lore" class="end-lore-btn">📜 Read the Book of Fates</button>
+                <button id="btn-end-menu" class="end-lore-btn">⌂ Back to the title</button>
             </div>
             </div>
         </div>
@@ -977,6 +983,25 @@
                 lore: `The South Gate was broken from the inside, by the knight who stayed behind, when the last refugee was through. Whoever was still inside stayed inside. The portcullis has never been raised again; it rusts in its grooves on the hill to this day.`,
                 story: (c) => `You held the South Gate until the final stragglers slipped out onto the road south. Then you cut the portcullis chains and smashed the winch, and the iron came down for good. You turned to face an endless sea of torches and iron, alone inside the walls of Caer Velyn` +
                     (c.saved > 0 ? `—while ${c.saved === 1 ? 'one soul' : `${c.saved} souls`} walked free into the night with nothing at their heels.` : `, though no one was left on the road beyond to save.`)
+            },
+            {
+                key: 'SIEGE_HELD', title: 'The Market Holds', subtitle: 'Chronicle of the Siege',
+                hint: 'Event: hold the burning market through every wave.',
+                lore: `The Market Quarter burned to its stones that night, but it never fell. The traders who came back found their stalls in ash and the horde in heaps between them, and in the middle of the square a single ring of cobbles swept clean, where the rearguard had stood.`,
+                story: (c) => `When the fifth wave broke against your shield, the Market Quarter was ash and the horde lay in heaps between the burnt stalls. ` +
+                    (c.saved > 0
+                        ? `${c.many('refugee', true)} ${c.were} pulled from the burning shops and herded south while you held the square. `
+                        : `No one escaped the burning shops, but the horde paid for every one of them. `) +
+                    `${c.kills} of the horde fell in the market, and the market was still yours at dawn.`
+            },
+            {
+                key: 'SIEGE_FALLEN', title: 'Ash in the Market', subtitle: 'The Siege of the Stalls',
+                hint: 'Event: fall in the Market Siege.',
+                lore: `The siege of the market is remembered as a smell more than a battle: burning canvas, spilled spice, and smoke so thick the horde fought itself in it. The rearguard who held the square is said to have laughed when the awnings came down. Nobody is sure why.`,
+                story: (c) => `The horde came at the market in waves, and you broke ${c.wavesHeld === 0 ? 'none of them' : c.wavesHeld === 1 ? 'the first' : `${c.wavesHeld} of them`} before the ${c.waveName} wave closed over you among the burning stalls. ` +
+                    (c.saved > 0
+                        ? `${c.many('refugee', true)} still made it out of the fire and south, past the knight who would not leave the square.`
+                        : `The shops burned with everyone inside, and the smoke hid where you fell.`)
             }
         ];
         const FATE_BY_KEY = Object.fromEntries(FATES.map((f) => [f.key, f]));
@@ -1219,6 +1244,31 @@
             { orphanage: 2, chapel: 1, miner: 2, infirmary: 1, door: 1 }
         ];
 
+        /**
+         * MARKET SIEGE — an event level. The street stops, the market burns, and the horde comes in waves.
+         * Each wave: how many of each foe, how many stalls catch fire, and the line shown on the banner.
+         * Tune here: bigger numbers = bigger waves. See docs/events.md for the design.
+         */
+        const SIEGE_WAVES = [
+            { gorbling: 10, archer: 0, sapper: 0, leerlaffer: 0, troll: 0, burn: 1, note: 'Raiders pour into the square' },
+            { gorbling: 18, archer: 2, sapper: 0, leerlaffer: 2, troll: 0, burn: 1, note: 'Archers on the awnings' },
+            { gorbling: 30, archer: 3, sapper: 3, leerlaffer: 2, troll: 0, burn: 2, note: 'Sappers bring the fire' },
+            { gorbling: 40, archer: 4, sapper: 3, leerlaffer: 4, troll: 1, burn: 2, note: 'A troll leads the charge' },
+            { gorbling: 55, archer: 5, sapper: 4, leerlaffer: 4, troll: 2, burn: 2, note: 'The Horde Tide' }
+        ];
+        // Market stalls in two columns down the screen, placed by screen position (-1..1) so they
+        // land in view on any phone; they catch fire as the waves come
+        const SIEGE_STALLS = [
+            { sx: -0.62, sy: 0.4 }, { sx: 0.62, sy: 0.4 },
+            { sx: -0.62, sy: 0.13 }, { sx: 0.62, sy: 0.13 },
+            { sx: -0.62, sy: -0.14 }, { sx: 0.62, sy: -0.14 },
+            { sx: -0.62, sy: -0.41 }, { sx: 0.62, sy: -0.41 }
+        ];
+        const SIEGE_CAP_BONUS = 14;      // extra foes allowed on screen during the siege (massive numbers)
+        const SIEGE_STALL_BURN = 14;     // seconds a stall burns before it falls in
+        const SIEGE_FIRE_R = 2.1;        // reach of a burning stall's fire
+        const SIEGE_BREATHER = 7;        // seconds between waves
+
         // Offered only when everything else is maxed out
         const FALLBACK_BOON = {
             id: 'rations', icon: '🍞', rarity: 'common', repeatable: true,
@@ -1309,6 +1359,8 @@
 
                 // Game State
                 this.state = 'MENU';
+                this.mode = 'main';     // 'main' = the retreat, 'siege' = the Market Siege event
+                this.siege = null;
                 this.baseScrollSpeed = 1.2; // how fast the street slides north as the rearguard falls back (was 1.65)
                 this.scrollSpeed = this.baseScrollSpeed; // eases to 0 while the knight holds the ground
                 this.projectiles = [];
@@ -3520,6 +3572,7 @@
                 this.clearEvent();
                 this.eventTimer = 28;
                 this.lastEventType = null;
+                this.teardownSiege();
                 this.scrollSpeed = this.baseScrollSpeed;
                 const ftLayer = document.getElementById('floating-text-layer');
                 if (ftLayer) ftLayer.innerHTML = '';
@@ -3650,7 +3703,8 @@
                 this.updateHUD();
             }
 
-            startGame() {
+            startGame(mode) {
+                if (mode) this.mode = mode;
                 sound.init();
                 // Drop focus from the menu button so Space (Shield Bash) can't "click" it and restart the run
                 if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -3668,6 +3722,11 @@
                 this.renderBoonChips();
                 this.hintHidden = false;
                 document.getElementById('hud-hint').style.opacity = '1';
+                document.getElementById('btn-restart').textContent = this.mode === 'siege' ? 'DEFEND THE MARKET AGAIN' : 'STAND THE WALL AGAIN';
+                if (this.mode === 'siege') {
+                    this.setupSiege();
+                    return;
+                }
                 this.showDistrictCard(0);
 
                 // Spawn initial wave of fleeing refugees and gorblings
@@ -5084,12 +5143,18 @@
             }
 
             showDistrictCard(idx) {
+                this.showCard(
+                    idx >= DISTRICTS.length - 1 ? 'The Final Threshold' : `District ${['I', 'II', 'III', 'IV', 'V'][idx]} of V`,
+                    DISTRICTS[idx].name,
+                    DISTRICTS[idx].note + (idx > 0 ? ' · Fresh resolve: +1 reroll' : '')
+                );
+            }
+
+            showCard(sub, title, note) {
                 const card = document.getElementById('district-card');
-                document.getElementById('district-card-sub').textContent =
-                    idx >= DISTRICTS.length - 1 ? 'The Final Threshold' : `District ${['I', 'II', 'III', 'IV', 'V'][idx]} of V`;
-                document.getElementById('district-card-title').textContent = DISTRICTS[idx].name;
-                document.getElementById('district-card-note').textContent =
-                    DISTRICTS[idx].note + (idx > 0 ? ' · Fresh resolve: +1 reroll' : '');
+                document.getElementById('district-card-sub').textContent = sub;
+                document.getElementById('district-card-title').textContent = title;
+                document.getElementById('district-card-note').textContent = note;
                 card.animate(
                     [
                         { opacity: 0, transform: 'translateY(12px) scale(0.96)' },
@@ -5141,6 +5206,7 @@
             // moment you died in (a titan just felled, the standard planted, the Oath spent, the gate,
             // the first minute), then whatever landed the blow.
             resolveFate(cause, attacker) {
+                if (this.mode === 'siege') return 'SIEGE_FALLEN';
                 const masonryFailing = this.collapse || this.structuralDamage >= 70;
                 if (cause === 'collapse' || (cause === 'catapult' && masonryFailing)) return 'BUILDING_COLLAPSE';
                 if (cause === 'dragon') return 'DRAGONFIRE';
@@ -5179,7 +5245,10 @@
                         const s = saved === 1 ? `a single ${word}` : `${saved} ${word}s`;
                         return cap ? s.charAt(0).toUpperCase() + s.slice(1) : s;
                     },
-                    ordinal: (n) => (n === 2 ? 'second' : n === 3 ? 'third' : `${n}th`)
+                    ordinal: (n) => (n === 2 ? 'second' : n === 3 ? 'third' : `${n}th`),
+                    kills: P.kills,
+                    wavesHeld: this.siege ? this.siege.wavesHeld : 0,
+                    waveName: ['first', 'second', 'third', 'fourth', 'fifth', 'last'][Math.max(0, (this.siege ? this.siege.wave : 1) - 1)] || 'last'
                 };
             }
 
@@ -5357,6 +5426,22 @@
                     .join(' · ');
                 this.renderBoonChips();
 
+                if (this.mode === 'siege') {
+                    // The siege keeps its own record: most waves held, then most saved
+                    const sb = store.get('caerVelyn.siegeBest', null);
+                    const srun = { waves: this.siege ? this.siege.wavesHeld : 0, saved, kills: this.player.kills };
+                    const recordEl = document.getElementById('end-record');
+                    if (!sb || srun.waves > sb.waves || (srun.waves === sb.waves && srun.saved > sb.saved)) {
+                        store.set('caerVelyn.siegeBest', srun);
+                        recordEl.textContent = sb ? '★ New siege record!' : '★ First siege recorded.';
+                    } else {
+                        recordEl.textContent = `Best siege: ${sb.waves} of ${SIEGE_WAVES.length} waves · ${sb.saved} saved`;
+                    }
+                    this.showBestOnStart();
+                    document.getElementById('screen-end').classList.remove('hidden');
+                    return;
+                }
+
                 // Best run: most refugees saved, ties broken by time held
                 const best = store.get('caerVelyn.best', null);
                 const run = { saved, time: Math.floor(this.elapsed), kills: this.player.kills };
@@ -5380,6 +5465,10 @@
                 document.getElementById('start-best').textContent = best
                     ? `Best rearguard: ${best.saved} saved · held ${this.formatTime(best.time)}`
                     : '';
+                const sb = store.get('caerVelyn.siegeBest', null);
+                document.getElementById('start-siege-best').textContent = sb
+                    ? `Best siege: ${sb.waves} of ${SIEGE_WAVES.length} waves · ${sb.saved} saved`
+                    : '';
                 const written = FATES.filter((f) => this.loadLore()[f.key]).length;
                 document.getElementById('start-fate-total').textContent = FATES.length;
                 document.getElementById('lore-btn-count').textContent = `${written} / ${FATES.length}`;
@@ -5399,8 +5488,9 @@
                 const intensity = Math.min(1, this.elapsed / 420);
                 sound.updateWarDrum(dt, intensity);
 
+                const siege = this.mode === 'siege';
                 let currentDistrict = 0;
-                for (let i = DISTRICTS.length - 1; i >= 0; i--) {
+                for (let i = siege ? -1 : DISTRICTS.length - 1; i >= 0; i--) {
                     if (this.elapsed >= DISTRICTS[i].startTime) {
                         currentDistrict = i;
                         break;
@@ -5438,7 +5528,7 @@
                 const ev0 = this.event;
                 if (ev0 && ev0.holding) ev0.everHeld = true;
                 const parked = ev0 && ev0.state === 'open' && (ev0.z <= EVENT_PARK_Z || ev0.everHeld); // once stood in, it stays put
-                const scrollTarget = ev0 && (ev0.holding || parked) ? 0 : this.baseScrollSpeed;
+                const scrollTarget = siege || (ev0 && (ev0.holding || parked)) ? 0 : this.baseScrollSpeed;
                 this.scrollSpeed += (scrollTarget - this.scrollSpeed) * Math.min(1, dt * 3.5);
                 const scrollSpeed = this.scrollSpeed;
                 this.sceneryRows.forEach((row) => {
@@ -5699,7 +5789,9 @@
                     this.staffOrb.scale.setScalar(1 + Math.sin(this.elapsed * 6) * 0.12);
                 }
 
-                // Spawners
+                // Spawners (the Market Siege runs its own waves instead)
+                if (siege) this.updateSiege(dt);
+                else {
                 this.spawnTimer -= dt;
                 if (this.spawnTimer <= 0) {
                     // Slow build: the horde thickens over ~10 minutes
@@ -5764,13 +5856,16 @@
                     this.refugeeTimer = Math.max(2.6, 4.4 - intensity * 1.2) / mods.refugee;
                     this.spawnRefugee();
                 }
+                } // end of the retreat's spawners
 
                 this.catapultTimer -= dt;
-                if (this.catapultTimer <= 0) {
-                    this.catapultTimer = Math.max(3.2, 6.5 - intensity * 3) / mods.catapult;
+                if (this.catapultTimer <= 0 && !(siege && (!this.siege || this.siege.wave < 2))) {
+                    // In the siege the catapults only join from wave 2, and fire less often
+                    this.catapultTimer = Math.max(3.2, 6.5 - intensity * 3) / mods.catapult * (siege ? 1.8 : 1);
                     this.spawnCatapultStrike();
                 }
 
+                if (!siege) {
                 // Castle masonry shaken loose, dropping straight onto the road
                 this.chunkTimer -= dt;
                 if (this.chunkTimer <= 0) {
@@ -5785,6 +5880,7 @@
                     this.dragonTimer = Math.max(14, 30 - intensity * 12 - surge * 4) * (0.85 + Math.random() * 0.3);
                     this.startDragonPass();
                 }
+                } // end of masonry and dragon (not in the siege)
                 this.updateChunks(dt, scrollSpeed);
                 this.updateDragon(dt, scrollSpeed);
 
@@ -6521,6 +6617,365 @@
             }
 
             // =====================================================================
+            // MARKET SIEGE — event level: the street stands still, stalls burn, the horde comes in waves
+            // =====================================================================
+            setupSiege() {
+                this.eventTimer = Infinity;
+                const S = {
+                    wave: 0,            // 1-based once the first wave starts
+                    wavesHeld: 0,
+                    phase: 'calm',      // calm → wave → breather → wave … → won
+                    t: 0,
+                    queue: [],
+                    spawnT: 0,
+                    waveTotal: 0,
+                    waveKillsAt: 0,
+                    lostAtWave: 0,
+                    burnsLeft: 0,
+                    secondBurnAt: 0,
+                    clearWaitT: 0,
+                    streak: 0,
+                    streakT: 0,
+                    nextStreakCall: 10,
+                    lastKills: 0,
+                    stalls: SIEGE_STALLS.map((spec, i) => this.buildStall(spec, i))
+                };
+                this.siege = S;
+                this.showCard('Event · Market Siege', 'The Market Burns', 'Five waves are coming. Save who you can from the fires.');
+                sound.playHorn();
+            }
+
+            teardownSiege() {
+                const S = this.siege;
+                if (!S) return;
+                S.stalls.forEach((st) => {
+                    this.dropStallFlames(st);
+                    this.disposeFx(st.mesh);
+                });
+                this.siege = null;
+                document.getElementById('hud-event').classList.add('hidden');
+                this._evTitle = null;
+                this._evSub = null;
+            }
+
+            backToTitle() {
+                this.closeLore();
+                this.resetRun();
+                this.state = 'MENU';
+                document.getElementById('screen-end').classList.add('hidden');
+                document.getElementById('screen-start').classList.remove('hidden');
+                this.showBestOnStart();
+            }
+
+            // Where a point on the screen (-1..1 each way) meets the street
+            groundAt(sx, sy) {
+                const rc = this._siegeRay || (this._siegeRay = new THREE.Raycaster());
+                const plane = this._siegePlane || (this._siegePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
+                rc.setFromCamera({ x: sx, y: sy }, this.camera);
+                const hit = new THREE.Vector3();
+                if (!rc.ray.intersectPlane(plane, hit)) hit.set(0, 0, 0);
+                hit.x = Math.max(X_MIN + 1, Math.min(X_MAX - 1, hit.x));
+                return hit;
+            }
+
+            buildStall(spec, i) {
+                // Each stall faces the middle of the screen, so its people run out into the fight
+                const at = this.groundAt(spec.sx, spec.sy);
+                const toward = this.groundAt(spec.sx * 0.6, spec.sy);
+                let fx = toward.x - at.x, fz = toward.z - at.z;
+                const fl = Math.hypot(fx, fz) || 1;
+                fx /= fl; fz /= fl;
+                const g = new THREE.Group();
+                g.position.set(at.x, 0, at.z);
+                g.rotation.y = Math.atan2(-fz, fx); // local +x points at the middle
+                const side = 1;
+                const G = (k, f) => this.geo(k, f);
+                const CLOTH = [0xb91c1c, 0x1d4ed8, 0xca8a04, 0x15803d, 0x7e22ce, 0xc2410c];
+                const GOODS = [0xd97706, 0x65a30d, 0xb45309, 0x9f1239];
+                const wood = this.mat(0x6b4a2f);
+                const cloth = this.mat(CLOTH[i % CLOTH.length], { r: 0.9 });
+                const goods = this.mat(GOODS[i % GOODS.length]);
+                this.part(g, G('stall_counter', () => new THREE.BoxGeometry(1.1, 0.9, 2.2)), wood, [0, 0.45, 0], null, null, true);
+                this.part(g, G('stall_goods', () => new THREE.BoxGeometry(0.75, 0.28, 1.8)), goods, [side * 0.05, 1.04, 0]);
+                [-0.5, 0.5].forEach((px) => [-1.05, 1.05].forEach((pz) => {
+                    this.part(g, G('stall_post', () => new THREE.BoxGeometry(0.1, 2.1, 0.1)), wood, [px, 1.05, pz]);
+                }));
+                const canopy = this.part(g, G('stall_canopy', () => new THREE.BoxGeometry(1.7, 0.06, 2.5)), cloth, [side * 0.15, 2.15, 0], [0, 0, side * 0.3], null, true);
+                this.addContactShadow(g, 2.4);
+                this.scene.add(g);
+                return { mesh: g, canopy, x: at.x, z: at.z, fx, fz, side, state: 'intact', t: 0, tick: 0, flames: [], mats: [wood, cloth, goods] };
+            }
+
+            dropStallFlames(st) {
+                if (!st.flames.length) return;
+                const gone = new Set(st.flames);
+                this.backdropFlames = this.backdropFlames.filter((f) => !gone.has(f.mesh));
+                st.flames.forEach((f) => { if (f.parent) f.parent.remove(f); });
+                st.flames = [];
+            }
+
+            igniteStall(st) {
+                const S = this.siege;
+                st.state = 'burning';
+                st.t = 0;
+                st.tick = 0;
+                st.flames = [
+                    this.makeFlame(st.mesh, 0, 0.9, -0.55, 0.9),
+                    this.makeFlame(st.mesh, 0, 0.9, 0.6, 0.75),
+                    this.makeFlame(st.mesh, st.side * 0.15, 2.2, 0, 0.6)
+                ];
+                this.makeGroundGlow(st.mesh, 0, 0, 0, SIEGE_FIRE_R);
+                st.mats[1].emissive.setHex(0x7a1d06);
+                sound.playImpact(true);
+                this.flashLight(st.x, 2, st.z, 0xff7a2a, 6, 0.5);
+                this.spawnBurst(st.x, 1.4, st.z, 0xffa040, 14, 'spark', { speed: 5 });
+                this.spawnFloatingText(st.x + st.fx * 1.5, st.z + st.fz * 1.5, 'FIRE!', 'text-orange-200 text-sm');
+                // The people inside break out into the street, running for the south edge
+                const n = 2 + (Math.random() < 0.5 ? 1 : 0) + (S && S.wave >= 3 ? 1 : 0);
+                for (let k = 0; k < n; k++) {
+                    const d = 1.6 + Math.random() * 0.8;
+                    const across = (Math.random() - 0.5) * 1.8;
+                    this.spawnRefugee({
+                        x: st.x + st.fx * d - st.fz * across,
+                        z: st.z + st.fz * d + st.fx * across,
+                        vx: st.fx * (2.5 + Math.random()),
+                        child: Math.random() < 0.2
+                    });
+                }
+            }
+
+            collapseStall(st) {
+                st.state = 'ruin';
+                this.dropStallFlames(st);
+                // The awning and posts come down in a heap of smoking timber
+                st.canopy.rotation.z = st.side * 1.1;
+                st.canopy.position.y = 0.9;
+                st.mesh.children.forEach((c) => {
+                    if (c !== st.canopy && c.geometry === this.geoCache.get('stall_post')) {
+                        c.rotation.z = (Math.random() - 0.5) * 2.2;
+                        c.position.y = 0.3;
+                    }
+                });
+                st.mats.forEach((m) => { m.color.multiplyScalar(0.22); m.emissive.setHex(0x200802); });
+                st.flames = [this.makeFlame(st.mesh, 0, 0.2, 0, 0.35)]; // embers keep smouldering
+                sound.playCollapse();
+                this.addScreenShake(0.4, 0.45);
+                this.spawnBurst(st.x, 1.0, st.z, 0x6b5e52, 14, 'dust', { size: 1.6, speed: 3 });
+                this.spawnBurst(st.x, 1.2, st.z, 0xff8a2a, 12, 'spark', { speed: 6 });
+                this.flashLight(st.x, 2, st.z, 0xff6a20, 7, 0.45);
+                // Anything caught under it is crushed: a good place to lead a crowd
+                for (const e of this.enemies) {
+                    if (e.dead) continue;
+                    if (Math.hypot(e.mesh.position.x - st.x, e.mesh.position.z - st.z) <= 2.9 + e.radius * 0.5) this.damageEnemy(e, 90, 'collapse');
+                }
+                if (Math.hypot(this.player.x - st.x, this.player.z - st.z) <= 2.2) this.damagePlayer(20, 'collapse');
+            }
+
+            buildSiegeQueue(w) {
+                const q = [];
+                const push = (t, n) => { for (let i = 0; i < (n || 0); i++) q.push(t); };
+                push('gorbling', w.gorbling);
+                push('archer', w.archer);
+                push('sapper', w.sapper);
+                push('leerlaffer', w.leerlaffer);
+                for (let i = q.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [q[i], q[j]] = [q[j], q[i]];
+                }
+                // Trolls come in the back half of the wave
+                for (let i = 0; i < (w.troll || 0); i++) {
+                    const at = Math.floor(q.length * (0.45 + Math.random() * 0.45));
+                    q.splice(at, 0, 'troll');
+                }
+                return q;
+            }
+
+            startSiegeWave() {
+                const S = this.siege;
+                S.wave++;
+                const w = SIEGE_WAVES[S.wave - 1];
+                S.phase = 'wave';
+                S.t = 0;
+                S.queue = this.buildSiegeQueue(w);
+                S.waveTotal = S.queue.length;
+                S.waveKillsAt = this.player.kills;
+                S.lostAtWave = this.player.lostCount;
+                S.spawnT = 0.5;
+                S.burnsLeft = w.burn;
+                S.firstBurnT = 2.5;
+                S.secondBurnAt = Math.floor(S.waveTotal * 0.5);
+                S.clearWaitT = 0;
+                const last = S.wave === SIEGE_WAVES.length;
+                this.showCard(last ? 'The Final Wave' : `Wave ${S.wave} of ${SIEGE_WAVES.length}`, last ? 'The Horde Tide' : w.note, last ? 'Everything they have left. Hold the square!' : 'Lead them through the flames.');
+                sound.playHorn();
+            }
+
+            burnRandomStall() {
+                const S = this.siege;
+                const intact = S.stalls.filter((st) => st.state === 'intact');
+                if (!intact.length) return;
+                // Prefer a stall near the knight, so the fire is where the action is
+                intact.sort((a, b) => Math.hypot(a.x - this.player.x, a.z - this.player.z) - Math.hypot(b.x - this.player.x, b.z - this.player.z));
+                const pick = intact[Math.floor(Math.random() * Math.min(3, intact.length))];
+                this.igniteStall(pick);
+                S.burnsLeft--;
+            }
+
+            updateSiege(dt) {
+                const S = this.siege;
+                if (!S) return;
+                const P = this.player;
+                S.t += dt;
+
+                // Kill streak: keep killing to keep it climbing
+                if (P.kills > S.lastKills) {
+                    S.streak += P.kills - S.lastKills;
+                    S.streakT = 2.6;
+                    if (S.streak >= S.nextStreakCall) {
+                        this.spawnFloatingText(P.x, P.z - 1, `${S.nextStreakCall} STREAK!`, 'text-amber-200 text-xl');
+                        sound.playBell();
+                        S.nextStreakCall = S.nextStreakCall < 25 ? 25 : S.nextStreakCall < 50 ? 50 : S.nextStreakCall + 50;
+                    }
+                }
+                S.lastKills = P.kills;
+                if (S.streakT > 0) {
+                    S.streakT -= dt;
+                    if (S.streakT <= 0) { S.streak = 0; S.nextStreakCall = 10; }
+                }
+
+                // Burning stalls: fire hurts whatever stands in it, then the stall falls in
+                for (const st of S.stalls) {
+                    if (st.state !== 'burning') continue;
+                    st.t += dt;
+                    st.tick += dt;
+                    if (Math.random() < dt * 6) this.spawnBurst(st.x + (Math.random() - 0.5) * 1.2, 1 + Math.random(), st.z + (Math.random() - 0.5) * 2, 0xff8a2a, 1, 'mote', { size: 0.8 });
+                    if (st.tick >= 0.45) {
+                        st.tick = 0;
+                        for (const e of this.enemies) {
+                            if (e.dead) continue;
+                            if (Math.hypot(e.mesh.position.x - st.x, e.mesh.position.z - st.z) <= SIEGE_FIRE_R + e.radius * 0.4) this.damageEnemy(e, 13, 'fire');
+                        }
+                        if (Math.hypot(P.x - st.x, P.z - st.z) <= SIEGE_FIRE_R * 0.75) this.damagePlayer(5, 'fire');
+                        if (this.state !== 'PLAYING') return;
+                    }
+                    if (st.t >= SIEGE_STALL_BURN) this.collapseStall(st);
+                    if (this.state !== 'PLAYING') return;
+                }
+
+                let alive = 0;
+                for (const e of this.enemies) {
+                    if (e.dead) continue;
+                    alive++;
+                    // The street never scrolls here, so a foe hanging back off the edge of the screen
+                    // (archers love to) is walked into view after a few seconds
+                    if (!e.revealed) {
+                        e.siegeT = (e.siegeT || 0) + dt;
+                        if (e.siegeT > 4) {
+                            const m = e.mesh.position;
+                            const tz = m.z < 0 ? -8 : 8;
+                            m.z += Math.sign(tz - m.z) * Math.min(Math.abs(tz - m.z), 3 * dt);
+                        }
+                    }
+                }
+
+                if (S.phase === 'calm') {
+                    if (S.t >= 4) this.startSiegeWave();
+                } else if (S.phase === 'wave') {
+                    // Light the wave's fires: one early, one once half the wave is in
+                    const spawned = S.waveTotal - S.queue.length;
+                    if (S.burnsLeft > 0 && S.t >= S.firstBurnT && S.burnsLeft === SIEGE_WAVES[S.wave - 1].burn) this.burnRandomStall();
+                    else if (S.burnsLeft > 0 && spawned >= S.secondBurnAt && S.t > 8) this.burnRandomStall();
+
+                    // Send the wave in packs; bigger, faster packs in later waves
+                    S.spawnT -= dt;
+                    if (S.spawnT <= 0 && S.queue.length) {
+                        S.spawnT = Math.max(0.6, 1.9 - S.wave * 0.25) * (0.8 + Math.random() * 0.4);
+                        const pack = Math.min(S.queue.length, 1 + Math.floor(S.wave / 2) + (Math.random() < 0.4 ? 1 : 0));
+                        for (let k = 0; k < pack; k++) {
+                            const type = S.queue[0];
+                            const before = this.enemies.length;
+                            this.spawnEnemy(type, { capBonus: SIEGE_CAP_BONUS, pressure: true });
+                            if (this.enemies.length === before) break; // the square is full; try again shortly
+                            S.queue.shift();
+                            if (type === 'leerlaffer' && S.queue[0] === 'leerlaffer') { // they hunt in pairs
+                                const pairBefore = this.enemies.length;
+                                this.spawnEnemy('leerlaffer', { capBonus: SIEGE_CAP_BONUS, pressure: true });
+                                if (this.enemies.length > pairBefore) S.queue.shift();
+                            }
+                        }
+                    }
+
+                    // Wave is over when it has all come and all fallen. A last straggler or two
+                    // lost off the edge of the square won't hold the siege up forever.
+                    if (!S.queue.length) {
+                        S.clearWaitT = alive <= 3 ? S.clearWaitT + dt : 0;
+                        if (alive === 0 || S.clearWaitT > 15) this.endSiegeWave();
+                    }
+                } else if (S.phase === 'breather') {
+                    if (S.t >= SIEGE_BREATHER) this.startSiegeWave();
+                } else if (S.phase === 'won') {
+                    if (S.t >= 3) this.triggerEnding('SIEGE_HELD');
+                }
+                this.renderSiegeBanner(alive);
+            }
+
+            endSiegeWave() {
+                const S = this.siege;
+                const P = this.player;
+                S.wavesHeld = S.wave;
+                S.t = 0;
+                // Stalls this wave was due to light still go up, so every wave burns what it should
+                while (S.burnsLeft > 0) this.burnRandomStall();
+                const noneLost = P.lostCount === S.lostAtWave;
+                this.healPlayer(Math.round(P.maxHp * 0.2));
+                if (S.wave >= SIEGE_WAVES.length) {
+                    S.phase = 'won';
+                    this.showCard('The Siege Is Broken', 'The Market Holds', `${P.savedCount} saved from the fires`);
+                    sound.playRescue();
+                    return;
+                }
+                S.phase = 'breather';
+                this.showCard(`Wave ${S.wave} held`, noneLost ? 'Not One Lost' : 'Catch Your Breath', noneLost ? 'Bonus valor for keeping everyone alive' : `Wave ${S.wave + 1} is coming`);
+                sound.playBell();
+                this.gainValor(25 + S.wave * 15 + (noneLost ? 30 : 0));
+            }
+
+            renderSiegeBanner(alive) {
+                const S = this.siege;
+                const el = document.getElementById('hud-event');
+                el.classList.remove('hidden');
+                el.classList.toggle('holding', S.phase === 'breather' || S.phase === 'won');
+                el.classList.remove('failed');
+                const n = SIEGE_WAVES.length;
+                let title;
+                let sub;
+                let prog = 0;
+                if (S.phase === 'calm') {
+                    title = '🔥 Market Siege';
+                    sub = 'Hold the square. Herd the townsfolk south as the stalls burn.';
+                } else if (S.phase === 'wave') {
+                    const left = S.queue.length + alive;
+                    const done = this.player.kills - S.waveKillsAt;
+                    prog = S.waveTotal ? Math.min(1, done / S.waveTotal) : 0;
+                    title = `🔥 Wave ${S.wave} of ${n}`;
+                    sub = `${SIEGE_WAVES[S.wave - 1].note} · ${left} left` + (S.streak >= 5 ? ` · streak ${S.streak}` : '');
+                } else if (S.phase === 'breather') {
+                    prog = 1;
+                    title = `🔥 Wave ${S.wave} held`;
+                    sub = `Catch your breath. Wave ${S.wave + 1} in ${Math.max(1, Math.ceil(SIEGE_BREATHER - S.t))}s`;
+                } else {
+                    prog = 1;
+                    title = '🔥 The market holds';
+                    sub = 'The horde is broken.';
+                }
+                if (this._evTitle !== title) { this._evTitle = title; document.getElementById('hud-event-title').textContent = title; }
+                if (this._evSub !== sub) { this._evSub = sub; document.getElementById('hud-event-sub').textContent = sub; }
+                document.getElementById('hud-event-pct').textContent = S.phase === 'wave' ? `${Math.round(prog * 100)}%` : '';
+                document.getElementById('hud-event-bar').style.width = `${prog * 100}%`;
+            }
+
+
+            // =====================================================================
             // ROLL — one quick flick (or Shift / double-tap a key)
             // =====================================================================
             registerFlick(dx, dy) {
@@ -7195,6 +7650,7 @@
             updateEvent(dt) {
                 const P = this.player;
                 if (!this.event) {
+                    if (this.mode === 'siege') return; // the siege is its own event
                     this.eventTimer -= dt;
                     if (this.eventTimer <= 0 && !this.collapse) this.spawnEvent();
                     return;
@@ -7560,8 +8016,10 @@
             bindEvents() {
                 window.addEventListener('resize', () => this.handleResize());
 
-                document.getElementById('btn-start').addEventListener('click', () => this.startGame());
+                document.getElementById('btn-start').addEventListener('click', () => this.startGame('main'));
+                document.getElementById('btn-siege').addEventListener('click', () => this.startGame('siege'));
                 document.getElementById('btn-restart').addEventListener('click', () => this.startGame());
+                document.getElementById('btn-end-menu').addEventListener('click', () => this.backToTitle());
                 const openBook = () => {
                     store.set('caerVelyn.loreUnread', false);
                     this.openLore();
@@ -7712,7 +8170,7 @@
                     // Enter starts / restarts; Space only starts from the title (a mashed Space at death shouldn't skip the chronicle)
                     const startKey = e.code === 'Enter' ? (this.state === 'MENU' || this.state === 'ENDED') : (e.code === 'Space' && this.state === 'MENU');
                     if (startKey && !e.repeat) {
-                        this.startGame();
+                        this.startGame(this.state === 'MENU' ? 'main' : undefined);
                         return;
                     }
                     if (e.code === 'Escape' || e.code === 'KeyP') {
