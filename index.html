@@ -510,7 +510,7 @@
          * (merged into main). One push, one bump, no exceptions. This is the only
          * place the number lives.
          */
-        const GAME_REVISION = 3;
+        const GAME_REVISION = 4;
         (function showRevision() {
             const el = document.getElementById('rev-label');
             if (el) el.textContent = 'rev' + GAME_REVISION;
@@ -1256,14 +1256,13 @@
             { gorbling: 40, archer: 4, sapper: 3, leerlaffer: 4, troll: 1, burn: 2, note: 'A troll leads the charge' },
             { gorbling: 55, archer: 5, sapper: 4, leerlaffer: 4, troll: 2, burn: 2, note: 'The Horde Tide' }
         ];
-        // Market stalls in two columns down the screen, placed by screen position (-1..1) so they
-        // land in view on any phone; they catch fire as the waves come
-        const SIEGE_STALLS = [
-            { sx: -0.62, sy: 0.4 }, { sx: 0.62, sy: 0.4 },
-            { sx: -0.62, sy: 0.13 }, { sx: 0.62, sy: 0.13 },
-            { sx: -0.62, sy: -0.14 }, { sx: 0.62, sy: -0.14 },
-            { sx: -0.62, sy: -0.41 }, { sx: 0.62, sy: -0.41 }
-        ];
+        // Market stalls line both sides of the street, running with it (north-south), four a side.
+        // Each row bows gently outward in the middle, so the square opens up where the fighting is.
+        // The rows slide along the street to wherever they show on the phone's screen.
+        const SIEGE_ROW_OFF = 5;          // how far each row stands from the middle of the street
+        const SIEGE_ROW_BOW = 1.0;        // how far the middle of each row bows outward (the arc)
+        const SIEGE_PER_SIDE = 4;         // stalls in each row
+        const SIEGE_STALL_GAP = [2.65, 3.2]; // closest and widest spacing between stalls in a row
         const SIEGE_CAP_BONUS = 14;      // extra foes allowed on screen during the siege (massive numbers)
         const SIEGE_STALL_BURN = 14;     // seconds a stall burns before it falls in
         const SIEGE_FIRE_R = 2.1;        // reach of a burning stall's fire
@@ -7134,7 +7133,7 @@
                     streakT: 0,
                     nextStreakCall: 10,
                     lastKills: 0,
-                    stalls: SIEGE_STALLS.map((spec, i) => this.buildStall(spec, i))
+                    stalls: this.siegeStallSpots().map((spot, i) => this.buildStall(spot, i))
                 };
                 this.siege = S;
                 this.showCard('Event · Market Siege', 'The Market Burns', 'Five waves are coming. Save who you can from the fires.');
@@ -7163,24 +7162,52 @@
                 this.showBestOnStart();
             }
 
-            // Where a point on the screen (-1..1 each way) meets the street
-            groundAt(sx, sy) {
-                const rc = this._siegeRay || (this._siegeRay = new THREE.Raycaster());
-                const plane = this._siegePlane || (this._siegePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
-                rc.setFromCamera({ x: sx, y: sy }, this.camera);
-                const hit = new THREE.Vector3();
-                if (!rc.ray.intersectPlane(plane, hit)) hit.set(0, 0, 0);
-                hit.x = Math.max(X_MIN + 1, Math.min(X_MAX - 1, hit.x));
-                return hit;
+            // Where the stalls go: a row down each side of the street, parallel with it, each row
+            // bowing outward in a gentle arc. Each row is slid along the street so it lands on screen.
+            siegeStallSpots() {
+                const P = this.player;
+                // Measure against where the camera settles on the knight, not where it is this frame
+                const cam = this.camera.clone();
+                cam.position.set(this.baseCamOffset.x + this.camAim.x + P.x * 0.6, this.baseCamOffset.y, this.baseCamOffset.z + this.camAim.z + P.z * 0.55);
+                cam.lookAt(this.camAim.x + P.x * 0.6, 0, this.camAim.z + P.z * 0.55);
+                cam.updateMatrixWorld(true);
+                const v = new THREE.Vector3();
+                const onScreen = (x, z) => {
+                    v.set(x, 0, z).project(cam);
+                    return Math.abs(v.x) <= 0.78 && v.y >= -0.72 && v.y <= 0.66;
+                };
+                const mid = (X_MIN + X_MAX) / 2; // the middle of the street
+                const spots = [];
+                [-1, 1].forEach((side) => {
+                    const rowX = mid + side * SIEGE_ROW_OFF;
+                    // The stretch of this side of the street that shows on screen (kept off the south edge)
+                    let lo = Infinity, hi = -Infinity;
+                    for (let z = -9.5; z <= this.safeZ - 1.6; z += 0.25) {
+                        if (onScreen(rowX + side * SIEGE_ROW_BOW * 0.5, z)) { lo = Math.min(lo, z); hi = Math.max(hi, z); }
+                    }
+                    if (lo > hi) { lo = side < 0 ? -3 : 3; hi = side < 0 ? 5 : 11; }
+                    const n = SIEGE_PER_SIDE;
+                    const gap = Math.max(SIEGE_STALL_GAP[0], Math.min(SIEGE_STALL_GAP[1], (hi - lo) / (n - 1)));
+                    const zc = (lo + hi) / 2;
+                    const half = gap * (n - 1) / 2;
+                    for (let k = 0; k < n; k++) {
+                        const dz = -half + k * gap;
+                        const u = dz / half;                                  // -1 .. 1 along the row
+                        const x = rowX + side * SIEGE_ROW_BOW * (1 - u * u);  // middle bows outward
+                        // Turn the stall to follow the curve, facing in across the street
+                        const slope = side * SIEGE_ROW_BOW * (-2 * dz) / (half * half);
+                        let fx = -side, fz = side * slope;
+                        const fl = Math.hypot(fx, fz);
+                        spots.push({ x, z: zc + dz, fx: fx / fl, fz: fz / fl });
+                    }
+                });
+                return spots;
             }
 
-            buildStall(spec, i) {
-                // Each stall faces the middle of the screen, so its people run out into the fight
-                const at = this.groundAt(spec.sx, spec.sy);
-                const toward = this.groundAt(spec.sx * 0.6, spec.sy);
-                let fx = toward.x - at.x, fz = toward.z - at.z;
-                const fl = Math.hypot(fx, fz) || 1;
-                fx /= fl; fz /= fl;
+            buildStall(spot, i) {
+                // Each stall faces across the street, so its people run out into the fight
+                const at = { x: spot.x, z: spot.z };
+                const fx = spot.fx, fz = spot.fz;
                 const g = new THREE.Group();
                 g.position.set(at.x, 0, at.z);
                 g.rotation.y = Math.atan2(-fz, fx); // local +x points at the middle
