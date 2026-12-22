@@ -185,6 +185,14 @@
         /* --- Book of Fates & chronicle notes --- */
         .scroll-y { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
         .scroll-y, .scroll-y * { touch-action: pan-y; }
+        .siege-alts { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 2px; margin-top: 2px; }
+        .siege-alts-label { font-size: 11px; color: #a8a29e; }
+        .siege-alt-btn {
+            display: inline-block; margin: 0; padding: 4px 6px; background: none;
+            font-size: 11px; font-weight: 600; color: #fdba74;
+            text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(253, 186, 116, 0.5);
+        }
+        .siege-alt-btn:active { color: #fed7aa; }
         .lore-open-btn {
             display: inline-flex; align-items: center; gap: 8px;
             margin-top: 10px; padding: 7px 14px; border-radius: 9999px;
@@ -406,10 +414,11 @@
                 <div class="mt-2.5 text-[11px] text-stone-400">Drag to move • Flick to roll • Bash • Swap weapons</div>
                 <div id="start-best" class="mt-1.5 text-[11px] font-semibold text-amber-300/80"></div>
                 <button id="btn-siege" class="w-full mt-3 py-2 rounded-2xl bg-orange-950/90 border border-orange-500/70 text-orange-200 font-cinzel font-bold text-sm tracking-wider shadow-lg active:scale-95 transition-transform">
-                    🔥 EVENT · MARKET SIEGE
-                    <span class="block text-[10px] font-semibold tracking-wide text-stone-300" style="font-family: inherit;">Hold the burning market through five waves</span>
+                    <span id="siege-btn-title">🔥 EVENT · MARKET SIEGE</span>
+                    <span id="siege-btn-blurb" class="block text-[10px] font-semibold tracking-wide text-stone-300" style="font-family: inherit;">Hold the burning market through five waves</span>
                 </button>
                 <div id="start-siege-best" class="mt-1 text-[11px] font-semibold text-amber-300/80"></div>
+                <div class="siege-alts"><span class="siege-alts-label">Or play now:</span><button id="btn-siege-alt" class="siege-alt-btn">⚒️ Foundry Siege ›</button><button id="btn-siege-alt2" class="siege-alt-btn">🏹 Roof Run ›</button></div>
                 <button id="btn-lore" class="lore-open-btn">📜 Book of Fates <span id="lore-btn-count" class="lore-btn-count"></span><span id="lore-btn-new" class="lore-new hidden">NEW</span></button>
             </div>
         </div>
@@ -1002,6 +1011,42 @@
                     (c.saved > 0
                         ? `${c.many('refugee', true)} still made it out of the fire and south, past the knight who would not leave the square.`
                         : `The shops burned with everyone inside, and the smoke hid where you fell.`)
+            },
+            {
+                key: 'FOUNDRY_HELD', title: 'The Foundry Holds', subtitle: 'Chronicle of the Crucible',
+                hint: 'Event: hold Foundry Alley through every wave.',
+                lore: `The founders of Caer Velyn cast the city's bells, its gates and its swords. On the last night they cast one thing more: a river of iron across Foundry Alley, poured over the horde by a single knight at a lever. The channel was never cleaned. The bodies are part of the street now.`,
+                story: (c) => `When the fifth wave broke, the channel across Foundry Alley was a seam of cooling iron, and the horde was set in it like flies in amber. ` +
+                    (c.ironKills > 0 ? `${c.ironKills} of them died in the pour. ` : '') +
+                    (c.saved > 0
+                        ? `${c.many('forge hand', true)} ${c.were} herded out of the workshops and south while the crucible refilled. `
+                        : `None of the forge hands made it out, but the iron took its price for every one of them. `) +
+                    `${c.kills} of the horde fell in the alley, and the foundry was still yours at dawn.`
+            },
+            {
+                key: 'FOUNDRY_FALLEN', title: 'Cast in Iron', subtitle: 'The Siege of the Forges',
+                hint: 'Event: fall in the Foundry Siege.',
+                lore: `The smiths say a rearguard is still standing in Foundry Alley, if you know where to dig. When the iron cooled it kept the shape of whatever it had covered. Most of the shapes were gorblings. One of them was holding a shield.`,
+                story: (c) => (c.pouredOut
+                        ? `You pulled the lever and did not step back in time. The iron came down the channel like a burning river, and it did not care whose side you were on. `
+                        : `The horde came at the foundry in waves, and you broke ${c.wavesHeld === 0 ? 'none of them' : c.wavesHeld === 1 ? 'the first' : `${c.wavesHeld} of them`} before the ${c.waveName} wave closed over you between the forges. `) +
+                    (c.saved > 0
+                        ? `${c.many('forge hand', true)} still made it south past the channel you had filled with iron.`
+                        : `The forges went cold with the smiths still inside them.`)
+            },
+            {
+                key: 'ROOF_FELL', title: 'The Roof Gave Way', subtitle: 'Chronicle of the Rooftops',
+                hint: 'Event: go down with a roof in the Roof Run.',
+                lore: `An elf of the Greywood came to Caer Velyn to sell arrows and stayed to use them. The people of the Temple Steps watched her run their rooftops all that night, and they say the catapults had to bring down every roof on the street to stop her.`,
+                story: (c) => `You were still loosing arrows when the stone came down. The roof folded under your feet and the horde closed over the rubble. ` +
+                    `You ran the rooftops for ${c.clock}, and ${c.kills} of the horde fell to your arrows first${c.roofsDown > 1 ? `, while ${c.roofsDown} roofs came down around you` : ''}.`
+            },
+            {
+                key: 'ROOF_OVERRUN', title: 'The Last Arrow', subtitle: 'The Elf on the Rooftops',
+                hint: 'Event: fall on the rooftops in the Roof Run.',
+                lore: `Elves do not ring bells. The Greywood archer who held the roofs of the Temple Steps sang instead, high and wordless, and the horde climbed toward the sound. The song stopped a little before dawn. The arrows had stopped a little before that.`,
+                story: (c) => `They came up the walls faster than you could shoot them down, and at last there was no roof left to leap to that they hadn't reached. ` +
+                    `You ran the rooftops for ${c.clock}, and ${c.kills} of the horde fell to your arrows before the last one was loosed.`
             }
         ];
         const FATE_BY_KEY = Object.fromEntries(FATES.map((f) => [f.key, f]));
@@ -1259,14 +1304,96 @@
         // Market stalls line both sides of the street, running with it (north-south), four a side.
         // Each row bows gently outward in the middle, so the square opens up where the fighting is.
         // The rows slide along the street to wherever they show on the phone's screen.
-        const SIEGE_ROW_OFF = 5;          // how far each row stands from the middle of the street
-        const SIEGE_ROW_BOW = 1.0;        // how far the middle of each row bows outward (the arc)
+        // Far row first, then the near row. The far side has more room on a tall phone's screen, so it moves
+        // out further; the near row would run off the right edge if it moved as far. (Both were 5 and 1.0.)
+        const SIEGE_ROW_OFF = [6.5, 5.4]; // how far each row stands from the middle of the street
+        const SIEGE_ROW_BOW = [1.0, 0.8]; // how far the middle of each row bows outward (the arc)
         const SIEGE_PER_SIDE = 4;         // stalls in each row
         const SIEGE_STALL_GAP = [2.65, 3.2]; // closest and widest spacing between stalls in a row
         const SIEGE_CAP_BONUS = 14;      // extra foes allowed on screen during the siege (massive numbers)
         const SIEGE_STALL_BURN = 14;     // seconds a stall burns before it falls in
         const SIEGE_FIRE_R = 2.1;        // reach of a burning stall's fire
         const SIEGE_BREATHER = 7;        // seconds between waves
+
+        /**
+         * FOUNDRY SIEGE — the second event level. Foundry Alley stops, and a stone channel runs across
+         * the street. The foundry's crucible slowly fills with molten iron. When it's full, stand in the
+         * lever ring and the crucible tips: iron floods the channel from end to end and burns everything
+         * in it, then the channel stays molten for a few seconds. Lure the horde into the channel, keep
+         * the forge hands out of it, then pour. Same waves, foes, boons and refugees as the Market Siege.
+         */
+        const FOUNDRY_WAVES = [
+            { gorbling: 12, archer: 0, sapper: 0, leerlaffer: 0, troll: 0, hands: 1, note: 'Raiders fill the alley' },
+            { gorbling: 20, archer: 2, sapper: 0, leerlaffer: 2, troll: 0, hands: 1, note: 'Archers on the forge roofs' },
+            { gorbling: 30, archer: 2, sapper: 3, leerlaffer: 2, troll: 1, hands: 2, note: 'Sappers after the powder store' },
+            { gorbling: 40, archer: 3, sapper: 3, leerlaffer: 4, troll: 2, hands: 2, note: 'Trolls at the anvils' },
+            { gorbling: 52, archer: 4, sapper: 4, leerlaffer: 4, troll: 3, hands: 2, note: 'The Horde Tide' }
+        ];
+        const FOUNDRY_CH_Z = 3.0;         // where the channel crosses the street (the knight starts south of it)
+        const FOUNDRY_CH_W = 2.4;         // how wide the channel is, north to south
+        const FOUNDRY_FILL = 12;          // seconds for the crucible to fill again after a pour
+        const FOUNDRY_PULL = 0.9;         // seconds standing in the lever ring to tip the crucible
+        const FOUNDRY_POUR = 1.3;         // seconds for the iron to run the length of the channel
+        const FOUNDRY_HOT = 4.5;          // seconds the channel stays molten after a pour
+        const FOUNDRY_POUR_DMG = 150;     // the pour itself: kills gorblings and trolls outright
+        const FOUNDRY_HOT_DMG = 14;       // what the molten channel does to a foe each half second
+        const FOUNDRY_LEVER = { x: 2.2, z: 6.6, r: 1.35 }; // the lever ring: near side, just south of the channel
+        const FOUNDRY_DOOR_Z = -1.6;      // the forge hands' workshop door, far side, north of the channel
+        const FOUNDRY_START = { x: -1.8, z: 7.4 }; // where the knight stands when the siege begins
+
+        // The event levels, and the order they take turns as the title screen's featured event (one a day)
+        const SIEGE_KINDS = {
+            market: {
+                name: 'Market Siege', short: 'siege', icon: '🔥', waves: SIEGE_WAVES, district: 0,
+                bestKey: 'caerVelyn.siegeBest', held: 'SIEGE_HELD', fallen: 'SIEGE_FALLEN',
+                blurb: 'Hold the burning market through five waves', again: 'DEFEND THE MARKET AGAIN',
+                introTitle: 'The Market Burns', introNote: 'Five waves are coming. Save who you can from the fires.',
+                calmSub: 'Hold the square. Herd the townsfolk south as the stalls burn.',
+                waveNote: 'Lead them through the flames.', finalNote: 'Everything they have left. Hold the square!',
+                heldTitle: 'The Market Holds', savedFrom: 'saved from the fires', wonTitle: 'The market holds'
+            },
+            foundry: {
+                name: 'Foundry Siege', short: 'foundry siege', icon: '⚒️', waves: FOUNDRY_WAVES, district: 2,
+                bestKey: 'caerVelyn.foundryBest', held: 'FOUNDRY_HELD', fallen: 'FOUNDRY_FALLEN',
+                blurb: 'Pour molten iron on the horde through five waves', again: 'DEFEND THE FOUNDRY AGAIN',
+                introTitle: 'The Crucible', introNote: 'When the crucible is full, stand at the lever and pour.',
+                calmSub: 'Lure them into the channel, keep the forge hands out, then pull the lever.',
+                waveNote: 'Lure them into the channel.', finalNote: 'Everything they have left. Pour it all!',
+                heldTitle: 'The Foundry Holds', savedFrom: 'saved from the forges', wonTitle: 'The foundry holds'
+            },
+            roof: {
+                name: 'Roof Run', short: 'roof run', icon: '🏹', waves: null, endless: true, district: 1,
+                bestKey: 'caerVelyn.roofBest', fallen: 'ROOF_OVERRUN',
+                blurb: 'Leap the rooftops as an elf archer. How long can you last?', again: 'RUN THE ROOFS AGAIN',
+                introTitle: 'The Roof Run', introNote: 'Tap a roof to leap to it. Shoot whatever climbs.',
+                calmSub: 'Tap a roof to leap to it. Stones bring roofs down for good.'
+            }
+        };
+        /**
+         * ROOF RUN — the third event level, and the only one with no win. You're an elf archer on the
+         * rooftops of the Temple Steps, shooting down into the horde. Tap a roof to leap to it. The horde
+         * climbs the walls of the roof you're on, and catapult stones bring roofs down for good. Last as
+         * long as you can: the run ends when you fall, or when the roof under you does.
+         */
+        // Where the six houses stand (their roofs fill a tall phone's screen with the camera held still)
+        const ROOF_SPOTS = [[-6.3, 4.3], [-2.4, 0.9], [-2.6, 8.8], [1.6, 5.2], [1.6, 12.6], [5.4, 9.6]];
+        const ROOF_START = 3;              // the roof the archer starts on
+        const ROOF_CAM = { x: -1.5, z: 4.5 }; // the camera holds on this spot instead of following
+        const ROOF_H = 2.5;                // wall height; the roof deck sits just above
+        const ROOF_HALF = 1.4;             // half the width of a roof deck
+        const ROOF_CLIMB = { gorbling: 3.0, leerlaffer: 2.0, troll: 4.2 }; // seconds to climb a wall
+        const ROOF_ROCK_FIRST = 20;        // seconds before the first catapult stone
+        const ROOF_ROCK_GAP = [18, 8];     // seconds between stones: at the start, and at its quickest
+        const ROOF_ROCK_WARN = 2.8;        // seconds from the mark on a roof to the stone landing
+        const ROOF_ROCK_MISS = 0.3;        // share of stones that miss the roof and land in the street
+        const ROOF_BOW_CD = 0.3;           // the archer looses arrows about twice as fast as the knight
+
+        const SIEGE_ROTATION = ['market', 'foundry', 'roof'];
+        // Today's featured event: the list turns over at local midnight
+        const featuredSiege = (d = new Date()) => {
+            const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+            return SIEGE_ROTATION[((day % SIEGE_ROTATION.length) + SIEGE_ROTATION.length) % SIEGE_ROTATION.length];
+        };
 
         // Offered only when everything else is maxed out
         const FALLBACK_BOON = {
@@ -1384,7 +1511,9 @@
 
                 // Game State
                 this.state = 'MENU';
-                this.mode = 'main';     // 'main' = the retreat, 'siege' = the Market Siege event
+                this.mode = 'main';     // 'main' = the retreat, 'siege' = an event level (see SIEGE_KINDS)
+                this.siegeKind = 'market'; // which event level: 'market' or 'foundry'
+                this.featuredKind = featuredSiege();
                 this.siege = null;
                 this.baseScrollSpeed = 1.2; // how fast the street slides north as the rearguard falls back (was 1.65)
                 this.scrollSpeed = this.baseScrollSpeed; // eases to 0 while the knight holds the ground
@@ -3622,6 +3751,14 @@
                 group.add(rally);
                 this.rallyRing = rally;
 
+                // The Roof Run's elf archer: this same rig, re-painted (see dressPlayer), with pointed ears
+                const ears = [-1, 1].map((s) => {
+                    const ear = this.part(head, new THREE.ConeGeometry(0.05, 0.24, 4), this.mat(0xe8c39e), [s * 0.21, 0.22, -0.01], [0, 0, -s * 1.15]);
+                    ear.visible = false;
+                    return ear;
+                });
+                this.knightLook = { mats: { steel, darkSteel, gold, royal, royalDark, crimson, crimsonDark }, visor, plume, ears };
+
                 this.scene.add(group);
                 this.playerMesh = group;
                 this.playerCape = capeA;
@@ -3890,8 +4027,10 @@
                 this.updateHUD();
             }
 
-            startGame(mode) {
+            startGame(mode, kind) {
                 if (mode) this.mode = mode;
+                if (kind && SIEGE_KINDS[kind]) this.siegeKind = kind;
+                else if (mode === 'siege') this.siegeKind = featuredSiege();
                 sound.init();
                 // Drop focus from the menu button so Space (Shield Bash) can't "click" it and restart the run
                 if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -3909,7 +4048,7 @@
                 this.renderBoonChips();
                 this.hintHidden = false;
                 document.getElementById('hud-hint').style.opacity = '1';
-                document.getElementById('btn-restart').textContent = this.mode === 'siege' ? 'DEFEND THE MARKET AGAIN' : 'STAND THE WALL AGAIN';
+                document.getElementById('btn-restart').textContent = this.mode === 'siege' ? (SIEGE_KINDS[this.siegeKind] || SIEGE_KINDS.market).again : 'STAND THE WALL AGAIN';
                 if (this.mode === 'siege') {
                     this.setupSiege();
                     return;
@@ -5323,7 +5462,7 @@
                 });
                 const ring = new THREE.Mesh(ringGeo, ringMat);
                 ring.rotation.x = -Math.PI / 2;
-                ring.position.set(this.player.x, 0.12, this.player.z);
+                ring.position.set(this.player.x, 0.12 + (this.player.lift || 0), this.player.z);
                 this.scene.add(ring);
                 this.slashes.push({ mesh: ring, life: 0.28, maxLife: 0.28, expand: true, ground: true });
 
@@ -5694,7 +5833,8 @@
             // moment you died in (a titan just felled, the standard planted, the Oath spent, the gate,
             // the first minute), then whatever landed the blow.
             resolveFate(cause, attacker) {
-                if (this.mode === 'siege') return 'SIEGE_FALLEN';
+                if (this.mode === 'siege' && this.siegeKind === 'roof') return cause === 'collapse' ? 'ROOF_FELL' : 'ROOF_OVERRUN';
+                if (this.mode === 'siege') return (SIEGE_KINDS[this.siegeKind] || SIEGE_KINDS.market).fallen;
                 const masonryFailing = this.collapse || this.structuralDamage >= 70;
                 if (cause === 'collapse' || (cause === 'catapult' && masonryFailing)) return 'BUILDING_COLLAPSE';
                 if (cause === 'dragon') return 'DRAGONFIRE';
@@ -5736,6 +5876,9 @@
                     ordinal: (n) => (n === 2 ? 'second' : n === 3 ? 'third' : `${n}th`),
                     kills: P.kills,
                     wavesHeld: this.siege ? this.siege.wavesHeld : 0,
+                    ironKills: this.siege ? this.siege.ironKills || 0 : 0,
+                    pouredOut: P.deathCause === 'iron',
+                    roofsDown: this.siege && this.siege.roof ? this.siege.roof.houses.filter((h) => !h.intact).length : 0,
                     waveName: ['first', 'second', 'third', 'fourth', 'fifth', 'last'][Math.max(0, (this.siege ? this.siege.wave : 1) - 1)] || 'last'
                 };
             }
@@ -5836,7 +5979,7 @@
                 document.getElementById('lore-count').textContent = `${written} of ${FATES.length} fates written in ash`;
                 document.getElementById('lore-list').innerHTML = FATES.map((f, i) => {
                     const rec = lore[f.key];
-                    const num = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'][i] || i + 1;
+                    const num = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV'][i] || i + 1;
                     if (!rec) {
                         return `<div class="lore-card locked" data-fate="${f.key}">
                             <div class="lore-num">${num}</div>
@@ -5915,15 +6058,30 @@
                 this.renderBoonChips();
 
                 if (this.mode === 'siege') {
-                    // The siege keeps its own record: most waves held, then most saved
-                    const sb = store.get('caerVelyn.siegeBest', null);
+                    // Each event keeps its own record: most waves held, then most saved
+                    const K = SIEGE_KINDS[this.siegeKind] || SIEGE_KINDS.market;
+                    const sb = store.get(K.bestKey, null);
+                    if (K.endless) {
+                        // The Roof Run has no win: longest run first, then most felled
+                        const rrun = { time: Math.floor(this.elapsed), kills: this.player.kills };
+                        const recEl = document.getElementById('end-record');
+                        if (!sb || rrun.time > sb.time || (rrun.time === sb.time && rrun.kills > sb.kills)) {
+                            store.set(K.bestKey, rrun);
+                            recEl.textContent = sb ? `★ New ${K.short} record!` : `★ First ${K.short} recorded.`;
+                        } else {
+                            recEl.textContent = `Best ${K.short}: ${this.formatTime(sb.time)} · ${sb.kills} felled`;
+                        }
+                        this.showBestOnStart();
+                        document.getElementById('screen-end').classList.remove('hidden');
+                        return;
+                    }
                     const srun = { waves: this.siege ? this.siege.wavesHeld : 0, saved, kills: this.player.kills };
                     const recordEl = document.getElementById('end-record');
                     if (!sb || srun.waves > sb.waves || (srun.waves === sb.waves && srun.saved > sb.saved)) {
-                        store.set('caerVelyn.siegeBest', srun);
-                        recordEl.textContent = sb ? '★ New siege record!' : '★ First siege recorded.';
+                        store.set(K.bestKey, srun);
+                        recordEl.textContent = sb ? `★ New ${K.short} record!` : `★ First ${K.short} recorded.`;
                     } else {
-                        recordEl.textContent = `Best siege: ${sb.waves} of ${SIEGE_WAVES.length} waves · ${sb.saved} saved`;
+                        recordEl.textContent = `Best ${K.short}: ${sb.waves} of ${K.waves.length} waves · ${sb.saved} saved`;
                     }
                     this.showBestOnStart();
                     document.getElementById('screen-end').classList.remove('hidden');
@@ -5948,15 +6106,34 @@
                 document.getElementById('screen-end').classList.remove('hidden');
             }
 
+            // The events that aren't featured today, in the order they come round
+            otherKinds() {
+                const i = SIEGE_ROTATION.indexOf(this.featuredKind || featuredSiege());
+                return SIEGE_ROTATION.slice(i + 1).concat(SIEGE_ROTATION.slice(0, i));
+            }
+
             showBestOnStart() {
                 const best = store.get('caerVelyn.best', null);
                 document.getElementById('start-best').textContent = best
                     ? `Best rearguard: ${best.saved} saved · held ${this.formatTime(best.time)}`
                     : '';
-                const sb = store.get('caerVelyn.siegeBest', null);
-                document.getElementById('start-siege-best').textContent = sb
-                    ? `Best siege: ${sb.waves} of ${SIEGE_WAVES.length} waves · ${sb.saved} saved`
-                    : '';
+                // Today's featured event on the big button; the other one is a tap away underneath
+                this.featuredKind = featuredSiege();
+                const FK = SIEGE_KINDS[this.featuredKind];
+                document.getElementById('siege-btn-title').textContent = `${FK.icon} EVENT · ${FK.name.toUpperCase()}`;
+                document.getElementById('siege-btn-blurb').textContent = FK.blurb;
+                // The other events, in the order they'll be featured (tomorrow's first)
+                const others = this.otherKinds();
+                ['btn-siege-alt', 'btn-siege-alt2'].forEach((id, i) => {
+                    const el = document.getElementById(id);
+                    const OK = SIEGE_KINDS[others[i]];
+                    el.classList.toggle('hidden', !OK);
+                    if (OK) el.textContent = `${OK.icon} ${OK.name} ›`;
+                });
+                const sb = store.get(FK.bestKey, null);
+                document.getElementById('start-siege-best').textContent = !sb ? ''
+                    : FK.endless ? `Best ${FK.short}: ${this.formatTime(sb.time)} · ${sb.kills} felled`
+                    : `Best ${FK.short}: ${sb.waves} of ${FK.waves.length} waves · ${sb.saved} saved`;
                 const written = FATES.filter((f) => this.loadLore()[f.key]).length;
                 document.getElementById('start-fate-total').textContent = FATES.length;
                 document.getElementById('lore-btn-count').textContent = `${written} / ${FATES.length}`;
@@ -5977,7 +6154,7 @@
                 sound.updateWarDrum(dt, intensity);
 
                 const siege = this.mode === 'siege';
-                let currentDistrict = 0;
+                let currentDistrict = siege ? (SIEGE_KINDS[this.siegeKind] || SIEGE_KINDS.market).district : 0;
                 for (let i = siege ? -1 : DISTRICTS.length - 1; i >= 0; i--) {
                     if (this.elapsed >= DISTRICTS[i].startTime) {
                         currentDistrict = i;
@@ -6063,6 +6240,7 @@
                 if (this.keys['ArrowRight'] || this.keys['KeyD']) sx += 1;
                 if (this.keys['ArrowUp'] || this.keys['KeyW']) sy -= 1;
                 if (this.keys['ArrowDown'] || this.keys['KeyS']) sy += 1;
+                if (this.siege && this.siege.roof) { sx = 0; sy = 0; } // on the rooftops you leap, you don't walk
 
                 // ...then projected onto the ground using the camera's orientation,
                 // so pushing the stick toward a screen direction moves the knight that way on screen.
@@ -6122,7 +6300,7 @@
                     moveAngle = Math.atan2(normX, normZ);
 
                 }
-                this.playerMesh.position.set(this.player.x, 0, this.player.z);
+                this.playerMesh.position.set(this.player.x, this.player.lift || 0, this.player.z);
                 // The gold command ring dims while the roll recovers and flares when it's back
                 const ringMat = this.playerRing.material;
                 if (P.rollCd > 0) {
@@ -6332,7 +6510,7 @@
                 } // end of the retreat's spawners
 
                 this.catapultTimer -= dt;
-                if (this.catapultTimer <= 0 && !(siege && (!this.siege || this.siege.wave < 2))) {
+                if (this.catapultTimer <= 0 && !(siege && (!this.siege || this.siege.roof || this.siege.wave < 2))) {
                     // In the siege the catapults only join from wave 2, and fire less often
                     this.catapultTimer = Math.max(3.2, 6.5 - intensity * 3) / mods.catapult * (siege ? 1.8 : 1);
                     this.spawnCatapultStrike();
@@ -6388,6 +6566,12 @@
                         }
                     }
                     rSpeed = Math.max(-r.baseSpeed * 0.55, rSpeed);
+                    // Foundry Siege: townsfolk won't step into a channel full of molten iron
+                    const fdy = this.siege && this.siege.foundry;
+                    if (fdy && (fdy.state === 'pouring' || fdy.state === 'hot')) {
+                        const edgeN = FOUNDRY_CH_Z - FOUNDRY_CH_W / 2;
+                        if (r.mesh.position.z < edgeN && r.mesh.position.z > edgeN - 1.3) rSpeed = Math.min(rSpeed, 0);
+                    }
 
                     // Panic: step away from any foe that gets close
                     let threat = null;
@@ -6479,6 +6663,7 @@
                     }
                     if (!e.revealed && (this.isOnScreen(e.mesh.position.x, e.mesh.position.z) ||
                         Math.hypot(e.mesh.position.x - this.player.x, e.mesh.position.z - this.player.z) < 3)) e.revealed = true;
+                    if (this.siege && this.siege.roof && this.updateRoofFoe(e, dt)) continue;
 
                     if (e.stun > 0) {
                         e.stun -= dt;
@@ -6590,10 +6775,10 @@
                 // Keep the horde from collapsing into one blob: push overlapping foes apart
                 for (let a = 0; a < this.enemies.length; a++) {
                     const A = this.enemies[a];
-                    if (A.dead) continue;
+                    if (A.dead || A.roofUp) continue;
                     for (let b2 = a + 1; b2 < this.enemies.length; b2++) {
                         const B = this.enemies[b2];
-                        if (B.dead) continue;
+                        if (B.dead || B.roofUp) continue;
                         const sx = B.mesh.position.x - A.mesh.position.x;
                         const sz = B.mesh.position.z - A.mesh.position.z;
                         const minD = (A.radius + B.radius) * 0.85;
@@ -7044,8 +7229,9 @@
                 }
 
                 // Smooth Isometric Camera Follow + Screen Shake
-                const targetCamX = this.baseCamOffset.x + this.camAim.x + this.player.x * 0.6;
-                const targetCamZ = this.baseCamOffset.z + this.camAim.z + this.player.z * 0.55;
+                const camP = this.siege && this.siege.roof ? ROOF_CAM : this.player;
+                const targetCamX = this.baseCamOffset.x + this.camAim.x + camP.x * 0.6;
+                const targetCamZ = this.baseCamOffset.z + this.camAim.z + camP.z * 0.55;
                 this.camera.position.x += (targetCamX - this.camera.position.x) * 6 * dt;
                 this.camera.position.z += (targetCamZ - this.camera.position.z) * 6 * dt;
                 this.camera.position.y = this.baseCamOffset.y;
@@ -7055,7 +7241,7 @@
                     this.camera.position.x += (Math.random() - 0.5) * this.shakeIntensity;
                     this.camera.position.y += (Math.random() - 0.5) * this.shakeIntensity;
                 }
-                this.camera.lookAt(this.camAim.x + this.player.x * 0.6, 0, this.camAim.z + this.player.z * 0.55);
+                this.camera.lookAt(this.camAim.x + camP.x * 0.6, 0, this.camAim.z + camP.z * 0.55);
                 this.updateBackdrop(dt, scrollSpeed);
                 this.updateFlashLights(dt);
                 this.updateAtmosphere(dt);
@@ -7116,7 +7302,16 @@
             // =====================================================================
             setupSiege() {
                 this.eventTimer = Infinity;
+                const K = SIEGE_KINDS[this.siegeKind] || SIEGE_KINDS.market;
                 const S = {
+                    kind: this.siegeKind,
+                    K,
+                    waves: K.waves,
+                    handsLeft: 0,
+                    handsAt: 0,
+                    ironKills: 0,
+                    foundry: null,
+                    roof: null,
                     wave: 0,            // 1-based once the first wave starts
                     wavesHeld: 0,
                     phase: 'calm',      // calm → wave → breather → wave … → won
@@ -7133,10 +7328,24 @@
                     streakT: 0,
                     nextStreakCall: 10,
                     lastKills: 0,
-                    stalls: this.siegeStallSpots().map((spot, i) => this.buildStall(spot, i))
+                    stalls: []
                 };
+                if (S.kind === 'roof') {
+                    this.districtIndex = K.district;
+                    this.applyDistrictTheme(K.district);
+                    S.roof = this.buildRoofRun();
+                } else if (S.kind === 'foundry') {
+                    // The foundry stands in Foundry Alley: its own colours and light
+                    this.districtIndex = K.district;
+                    this.applyDistrictTheme(K.district);
+                    S.foundry = this.buildFoundry();
+                    this.player.x = FOUNDRY_START.x;
+                    this.player.z = FOUNDRY_START.z;
+                } else {
+                    S.stalls = this.siegeStallSpots().map((spot, i) => this.buildStall(spot, i));
+                }
                 this.siege = S;
-                this.showCard('Event · Market Siege', 'The Market Burns', 'Five waves are coming. Save who you can from the fires.');
+                this.showCard(`Event · ${K.name}`, K.introTitle, K.introNote);
                 sound.playHorn();
             }
 
@@ -7147,6 +7356,8 @@
                     this.dropStallFlames(st);
                     this.disposeFx(st.mesh);
                 });
+                if (S.foundry) this.teardownFoundry(S.foundry);
+                if (S.roof) this.teardownRoofRun(S.roof);
                 this.siege = null;
                 document.getElementById('hud-event').classList.add('hidden');
                 this._evTitle = null;
@@ -7179,11 +7390,13 @@
                 const mid = (X_MIN + X_MAX) / 2; // the middle of the street
                 const spots = [];
                 [-1, 1].forEach((side) => {
-                    const rowX = mid + side * SIEGE_ROW_OFF;
+                    const rowOff = SIEGE_ROW_OFF[side < 0 ? 0 : 1];
+                    const rowBow = SIEGE_ROW_BOW[side < 0 ? 0 : 1];
+                    const rowX = mid + side * rowOff;
                     // The stretch of this side of the street that shows on screen (kept off the south edge)
                     let lo = Infinity, hi = -Infinity;
                     for (let z = -9.5; z <= this.safeZ - 1.6; z += 0.25) {
-                        if (onScreen(rowX + side * SIEGE_ROW_BOW * 0.5, z)) { lo = Math.min(lo, z); hi = Math.max(hi, z); }
+                        if (onScreen(rowX + side * rowBow * 0.5, z)) { lo = Math.min(lo, z); hi = Math.max(hi, z); }
                     }
                     if (lo > hi) { lo = side < 0 ? -3 : 3; hi = side < 0 ? 5 : 11; }
                     const n = SIEGE_PER_SIDE;
@@ -7193,9 +7406,9 @@
                     for (let k = 0; k < n; k++) {
                         const dz = -half + k * gap;
                         const u = dz / half;                                  // -1 .. 1 along the row
-                        const x = rowX + side * SIEGE_ROW_BOW * (1 - u * u);  // middle bows outward
+                        const x = rowX + side * rowBow * (1 - u * u);  // middle bows outward
                         // Turn the stall to follow the curve, facing in across the street
-                        const slope = side * SIEGE_ROW_BOW * (-2 * dz) / (half * half);
+                        const slope = side * rowBow * (-2 * dz) / (half * half);
                         let fx = -side, fz = side * slope;
                         const fl = Math.hypot(fx, fz);
                         spots.push({ x, z: zc + dz, fx: fx / fl, fz: fz / fl });
@@ -7316,7 +7529,7 @@
             startSiegeWave() {
                 const S = this.siege;
                 S.wave++;
-                const w = SIEGE_WAVES[S.wave - 1];
+                const w = S.waves[S.wave - 1];
                 S.phase = 'wave';
                 S.t = 0;
                 S.queue = this.buildSiegeQueue(w);
@@ -7324,12 +7537,14 @@
                 S.waveKillsAt = this.player.kills;
                 S.lostAtWave = this.player.lostCount;
                 S.spawnT = 0.5;
-                S.burnsLeft = w.burn;
+                S.burnsLeft = w.burn || 0;
                 S.firstBurnT = 2.5;
                 S.secondBurnAt = Math.floor(S.waveTotal * 0.5);
+                S.handsLeft = w.hands || 0;
+                S.handsAt = Math.floor(S.waveTotal * 0.5);
                 S.clearWaitT = 0;
-                const last = S.wave === SIEGE_WAVES.length;
-                this.showCard(last ? 'The Final Wave' : `Wave ${S.wave} of ${SIEGE_WAVES.length}`, last ? 'The Horde Tide' : w.note, last ? 'Everything they have left. Hold the square!' : 'Lead them through the flames.');
+                const last = S.wave === S.waves.length;
+                this.showCard(last ? 'The Final Wave' : `Wave ${S.wave} of ${S.waves.length}`, last ? 'The Horde Tide' : w.note, last ? S.K.finalNote : S.K.waveNote);
                 sound.playHorn();
             }
 
@@ -7384,19 +7599,30 @@
                     if (st.t >= SIEGE_STALL_BURN) this.collapseStall(st);
                     if (this.state !== 'PLAYING') return;
                 }
+                if (S.foundry) {
+                    this.updateFoundry(dt);
+                    if (this.state !== 'PLAYING') return;
+                }
+                if (S.roof) {
+                    // The Roof Run has no waves: its own spawner, stones and banner
+                    this.updateRoofRun(dt);
+                    return;
+                }
 
                 let alive = 0;
                 for (const e of this.enemies) {
                     if (e.dead) continue;
                     alive++;
                     // The street never scrolls here, so a foe hanging back off the edge of the screen
-                    // (archers love to) is walked into view after a few seconds
+                    // (archers love to) is walked toward the knight after a few seconds until it shows.
+                    // (Walking it to a fixed spot could leave it off a tall phone's screen and the wave stuck.)
                     if (!e.revealed) {
                         e.siegeT = (e.siegeT || 0) + dt;
                         if (e.siegeT > 4) {
                             const m = e.mesh.position;
-                            const tz = m.z < 0 ? -8 : 8;
-                            m.z += Math.sign(tz - m.z) * Math.min(Math.abs(tz - m.z), 3 * dt);
+                            const dx = P.x - m.x, dz = P.z - m.z, d = Math.hypot(dx, dz) || 1;
+                            m.x += (dx / d) * 3 * dt;
+                            m.z += (dz / d) * 3 * dt;
                         }
                     }
                 }
@@ -7406,8 +7632,11 @@
                 } else if (S.phase === 'wave') {
                     // Light the wave's fires: one early, one once half the wave is in
                     const spawned = S.waveTotal - S.queue.length;
-                    if (S.burnsLeft > 0 && S.t >= S.firstBurnT && S.burnsLeft === SIEGE_WAVES[S.wave - 1].burn) this.burnRandomStall();
+                    if (S.burnsLeft > 0 && S.t >= S.firstBurnT && S.burnsLeft === S.waves[S.wave - 1].burn) this.burnRandomStall();
                     else if (S.burnsLeft > 0 && spawned >= S.secondBurnAt && S.t > 8) this.burnRandomStall();
+                    // Foundry: forge hands break out of the workshop, once early and once mid-wave
+                    if (S.handsLeft > 0 && S.t >= 3 && S.handsLeft === S.waves[S.wave - 1].hands) this.releaseForgeHands();
+                    else if (S.handsLeft > 0 && spawned >= S.handsAt && S.t > 9) this.releaseForgeHands();
 
                     // Send the wave in packs; bigger, faster packs in later waves
                     S.spawnT -= dt;
@@ -7437,7 +7666,7 @@
                 } else if (S.phase === 'breather') {
                     if (S.t >= SIEGE_BREATHER) this.startSiegeWave();
                 } else if (S.phase === 'won') {
-                    if (S.t >= 3) this.triggerEnding('SIEGE_HELD');
+                    if (S.t >= 3) this.triggerEnding(S.K.held);
                 }
                 this.renderSiegeBanner(alive);
             }
@@ -7449,11 +7678,12 @@
                 S.t = 0;
                 // Stalls this wave was due to light still go up, so every wave burns what it should
                 while (S.burnsLeft > 0) this.burnRandomStall();
+                while (S.handsLeft > 0) this.releaseForgeHands();
                 const noneLost = P.lostCount === S.lostAtWave;
                 this.healPlayer(Math.round(P.maxHp * 0.2));
-                if (S.wave >= SIEGE_WAVES.length) {
+                if (S.wave >= S.waves.length) {
                     S.phase = 'won';
-                    this.showCard('The Siege Is Broken', 'The Market Holds', `${P.savedCount} saved from the fires`);
+                    this.showCard('The Siege Is Broken', S.K.heldTitle, `${P.savedCount} ${S.K.savedFrom}`);
                     sound.playRescue();
                     return;
                 }
@@ -7463,32 +7693,792 @@
                 this.gainValor(25 + S.wave * 15 + (noneLost ? 30 : 0));
             }
 
+            // =====================================================================
+            // FOUNDRY SIEGE — the channel, the crucible, the lever and the forge hands
+            // =====================================================================
+            buildFoundry() {
+                // Street materials reused by the workshop facade must survive its disposal
+                [...this.wallMats, this.roofMat, this.timberMat, this.wallMat].forEach((m) => { m.userData.shared = true; });
+                const x0 = X_MIN - 0.8, x1 = X_MAX + 0.8;
+                const F = {
+                    state: 'filling', fill: 0.45, pull: 0, t: 0, tick: 0, head: 0,
+                    hit: new Set(), hitPlayer: false, pourKills: 0, readyCalled: false,
+                    x0, x1, len: x1 - x0, flames: [], tilt: 0
+                };
+                const root = new THREE.Group();
+                this.scene.add(root);
+                F.root = root;
+                const z = FOUNDRY_CH_Z, w = FOUNDRY_CH_W, cx = (x0 + x1) / 2;
+                const stone = this.mat(0x4a403a, { r: 0.95 });
+                const iron = this.mat(0x2b2725, { r: 0.5, m: 0.6 });
+                // The channel: a sunken bed of scorched stone between two curbs
+                const bed = this.part(root, new THREE.BoxGeometry(F.len, 0.05, w), this.mat(0x181412, { r: 1 }), [cx, 0.03, z]);
+                bed.receiveShadow = true;
+                [-1, 1].forEach((sd) => {
+                    const curb = this.part(root, new THREE.BoxGeometry(F.len, 0.2, 0.3), stone, [cx, 0.1, z + sd * (w / 2 + 0.1)], null, null, true);
+                    curb.receiveShadow = true;
+                });
+                for (let x = x0 + 1.2; x < x1 - 0.5; x += 2.4) this.part(root, new THREE.BoxGeometry(0.1, 0.04, w * 0.9), iron, [x, 0.07, z]);
+                // The molten iron: grows along the channel from the crucible's end
+                F.moltenMat = new THREE.MeshBasicMaterial({ color: 0xff7a1e, toneMapped: false });
+                F.molten = new THREE.Mesh(new THREE.PlaneGeometry(1, w * 0.86).translate(0.5, 0, 0).rotateX(-Math.PI / 2), F.moltenMat);
+                F.molten.position.set(x0, 0.08, z);
+                F.molten.scale.x = 0.001;
+                F.molten.visible = false;
+                F.molten.renderOrder = 2;
+                root.add(F.molten);
+
+                // The crucible on its gantry over the far end of the channel
+                const gx = X_MIN + 1.15;
+                [-1.75, 1.75].forEach((dz) => this.part(root, new THREE.BoxGeometry(0.34, 3.8, 0.34), iron, [gx, 1.9, z + dz], null, null, true));
+                this.part(root, new THREE.BoxGeometry(0.4, 0.34, 4.0), iron, [gx, 3.75, z], null, null, true);
+                const piv = new THREE.Group();
+                piv.position.set(gx, 2.45, z);
+                root.add(piv);
+                F.pivot = piv;
+                const bucket = this.part(piv, new THREE.CylinderGeometry(1.0, 0.72, 1.5, 12), iron, [0, -0.2, 0], null, null, true);
+                bucket.receiveShadow = true;
+                this.part(piv, new THREE.TorusGeometry(1.0, 0.09, 6, 14), this.mat(0x57534e, { r: 0.4, m: 0.7 }), [0, 0.55, 0], [Math.PI / 2, 0, 0]);
+                this.part(piv, new THREE.BoxGeometry(0.7, 0.18, 0.5), iron, [1.05, 0.45, 0], [0, 0, -0.35]);
+                F.surfMat = new THREE.MeshBasicMaterial({ color: 0x3a1206, toneMapped: false });
+                this.part(piv, new THREE.CircleGeometry(0.9, 16), F.surfMat, [0, 0.52, 0], [-Math.PI / 2, 0, 0]);
+                // The stream from the spout down into the channel, shown while it pours
+                F.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 1, 8, 1, true).translate(0, -0.5, 0), F.moltenMat);
+                F.stream.visible = false;
+                root.add(F.stream);
+                this.makeGroundGlow(root, gx + 0.6, 0, z, 1.8);
+
+                // The lever, and its ring to stand in
+                const L = FOUNDRY_LEVER;
+                const lever = new THREE.Group();
+                lever.position.set(L.x, 0, L.z);
+                root.add(lever);
+                this.part(lever, new THREE.BoxGeometry(0.5, 0.5, 0.5), stone, [L.r * 0.55, 0.25, -L.r * 0.55], null, null, true);
+                const armPiv = new THREE.Group();
+                armPiv.position.set(L.r * 0.55, 0.5, -L.r * 0.55);
+                lever.add(armPiv);
+                this.part(armPiv, new THREE.BoxGeometry(0.1, 1.3, 0.1), iron, [0, 0.62, 0], null, null, true);
+                this.part(armPiv, new THREE.SphereGeometry(0.13, 8, 6), this.mat(0x9f1239), [0, 1.3, 0]);
+                armPiv.rotation.x = -0.55;
+                F.arm = armPiv;
+                const ringMat = (c, o) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+                const disc = new THREE.Mesh(new THREE.CircleGeometry(L.r, 36), ringMat(0xfbbf24, 0.06));
+                const ring = new THREE.Mesh(new THREE.RingGeometry(L.r - 0.13, L.r + 0.04, 44), ringMat(0xfbbf24, 0.2));
+                const fill = new THREE.Mesh(new THREE.CircleGeometry(L.r - 0.12, 36), ringMat(0xff7a1e, 0.4));
+                [disc, ring, fill].forEach((m, i) => {
+                    m.rotation.x = -Math.PI / 2;
+                    m.position.y = 0.07 + i * 0.006;
+                    m.renderOrder = 3 + i;
+                    lever.add(m);
+                });
+                fill.scale.setScalar(0.001);
+                F.ring = { disc, ring, fill };
+
+                // The workshop the forge hands break out of
+                const shop = new THREE.Group();
+                shop.position.z = FOUNDRY_DOOR_Z;
+                root.add(shop);
+                const shopEv = { group: shop, type: 'door' };
+                this.buildEventFacade(shopEv);
+                F.door = shopEv.doorLeaf;
+                return F;
+            }
+
+            teardownFoundry(F) {
+                this.dropStallFlames(F);
+                this.disposeFx(F.root);
+            }
+
+            pourCrucible() {
+                const S = this.siege;
+                const F = S.foundry;
+                F.state = 'pouring';
+                F.t = 0;
+                F.head = 0;
+                F.pull = 0;
+                F.hit = new Set();
+                F.hitPlayer = false;
+                F.pourKills = 0;
+                F.molten.visible = true;
+                F.molten.scale.x = 0.001;
+                F.moltenMat.color.setHex(0xff7a1e);
+                F.stream.visible = true;
+                sound.playFireBreath();
+                sound.playCollapse();
+                this.addScreenShake(0.35, 0.3);
+                this.vibrate(60);
+                this.flashLight(F.x0 + 1, 2.5, FOUNDRY_CH_Z, 0xff7a2a, 8, 0.8);
+                this.spawnFloatingText(FOUNDRY_LEVER.x, FOUNDRY_LEVER.z - 1.2, 'POUR!', 'text-amber-300 text-xl');
+            }
+
+            releaseForgeHands() {
+                const S = this.siege;
+                if (!S || !S.foundry) { if (S) S.handsLeft = 0; return; }
+                S.handsLeft--;
+                const F = S.foundry;
+                if (F.door) F.door.rotation.y = -1.2; // the workshop door bursts open
+                const dx = R_MIN + 0.3; // just out from the door, on the street
+                const n = 3 + (S.wave >= 3 ? 1 : 0);
+                for (let k = 0; k < n; k++) {
+                    this.spawnRefugee({
+                        x: dx + Math.random() * 1.2,
+                        z: FOUNDRY_DOOR_Z + (Math.random() - 0.5) * 1.6,
+                        vx: 2.2 + Math.random(),
+                        child: Math.random() < 0.15
+                    });
+                }
+                this.spawnBurst(dx, 1.2, FOUNDRY_DOOR_Z, 0xffa040, 10, 'spark', { speed: 4 });
+                this.spawnFloatingText(dx + 2, FOUNDRY_CH_Z - FOUNDRY_CH_W, 'FORGE HANDS!', 'text-orange-200 text-sm');
+                sound.playImpact(true);
+            }
+
+            updateFoundry(dt) {
+                const S = this.siege;
+                const F = S.foundry;
+                const P = this.player;
+                const L = FOUNDRY_LEVER;
+                F.t += dt;
+                const inCh = (z, r = 0) => Math.abs(z - FOUNDRY_CH_Z) <= FOUNDRY_CH_W / 2 + r;
+                const atLever = Math.hypot(P.x - L.x, P.z - L.z) <= L.r;
+
+                if (F.state === 'filling') {
+                    if (S.phase !== 'won') F.fill = Math.min(1, F.fill + dt / FOUNDRY_FILL);
+                    if (F.fill >= 1) {
+                        F.state = 'ready';
+                        F.t = 0;
+                        this.spawnFloatingText(L.x, L.z - 1.4, 'CRUCIBLE FULL', 'text-amber-200 text-sm');
+                        sound.playBell();
+                    }
+                } else if (F.state === 'ready') {
+                    F.pull = atLever ? F.pull + dt : Math.max(0, F.pull - dt * 2);
+                    if (F.pull >= FOUNDRY_PULL && S.phase !== 'won') this.pourCrucible();
+                } else if (F.state === 'pouring') {
+                    const prev = F.head;
+                    F.head = Math.min(1, F.t / FOUNDRY_POUR);
+                    const hx = F.x0 + F.len * F.head;
+                    F.molten.scale.x = Math.max(0.001, F.len * F.head);
+                    this.spawnBurst(hx, 0.3, FOUNDRY_CH_Z + (Math.random() - 0.5) * FOUNDRY_CH_W, 0xff8a2a, 3, 'spark', { speed: 4, life: 0.5 });
+                    if (Math.random() < 0.3) this.spawnBurst(hx, 0.5, FOUNDRY_CH_Z, 0x2a221d, 1, 'dust', { size: 1.4, alpha: 0.4, rise: 1.2 });
+                    if (Math.random() < 0.15) this.flashLight(hx, 1.5, FOUNDRY_CH_Z, 0xff6a1a, 4, 0.3);
+                    if (prev < 0.5 && F.head >= 0.5) F.flames.push(this.makeFlame(F.root, F.x0 + F.len * 0.5, 0.05, FOUNDRY_CH_Z, 0.7));
+                    // The iron burns everything it reaches
+                    for (const e of this.enemies) {
+                        if (e.dead || F.hit.has(e)) continue;
+                        const m = e.mesh.position;
+                        if (m.x > hx + 0.3 || !inCh(m.z, e.radius * 0.5)) continue;
+                        F.hit.add(e);
+                        this.damageEnemy(e, FOUNDRY_POUR_DMG, 'fire');
+                        if (e.hp <= 0) { F.pourKills++; S.ironKills++; }
+                    }
+                    if (!F.hitPlayer && P.x <= hx + 0.3 && inCh(P.z)) {
+                        F.hitPlayer = true;
+                        this.damagePlayer(28, 'iron');
+                        if (this.state !== 'PLAYING') return;
+                    }
+                    for (const r of this.refugees) {
+                        if (F.hit.has(r) || r.mesh.position.x > hx + 0.3 || !inCh(r.mesh.position.z)) continue;
+                        F.hit.add(r);
+                        r.hp -= 40 * (1 - this.player.refugeeArmor);
+                        r.rig.flash = 0.25;
+                        this.setFlash(r.rig, true, 0xb91c1c);
+                    }
+                    if (F.head >= 1) {
+                        F.state = 'hot';
+                        F.t = 0;
+                        F.tick = 0;
+                        F.stream.visible = false;
+                        F.flames.push(this.makeFlame(F.root, F.x0 + F.len * 0.2, 0.05, FOUNDRY_CH_Z, 0.6), this.makeFlame(F.root, F.x0 + F.len * 0.8, 0.05, FOUNDRY_CH_Z, 0.65));
+                        if (F.pourKills >= 3) {
+                            this.spawnFloatingText(P.x, P.z - 1.4, `IRON ×${F.pourKills}`, 'text-amber-300 text-xl');
+                            sound.playBell();
+                            this.gainValor(F.pourKills * 2);
+                        }
+                    }
+                } else if (F.state === 'hot') {
+                    F.tick += dt;
+                    const k = Math.min(1, F.t / FOUNDRY_HOT);
+                    F.moltenMat.color.setRGB(1, 0.48 - 0.36 * k, 0.12 - 0.1 * k).multiplyScalar(1 - 0.72 * k);
+                    if (Math.random() < dt * 8 * (1 - k)) this.spawnBurst(F.x0 + Math.random() * F.len, 0.3, FOUNDRY_CH_Z + (Math.random() - 0.5) * FOUNDRY_CH_W, 0xff8a2a, 1, 'mote', { size: 0.8 });
+                    if (F.tick >= 0.45) {
+                        F.tick = 0;
+                        for (const e of this.enemies) {
+                            if (!e.dead && inCh(e.mesh.position.z, e.radius * 0.4)) {
+                                this.damageEnemy(e, FOUNDRY_HOT_DMG, 'fire');
+                                if (e.hp <= 0) S.ironKills++;
+                            }
+                        }
+                        if (inCh(P.z, -0.2)) this.damagePlayer(6, 'iron');
+                        if (this.state !== 'PLAYING') return;
+                        for (const r of this.refugees) if (inCh(r.mesh.position.z, -0.2)) r.hp -= 5 * (1 - this.player.refugeeArmor);
+                    }
+                    if (F.t >= FOUNDRY_HOT) {
+                        // The iron sets dark in the channel; the crucible goes back under the furnace
+                        F.state = 'filling';
+                        F.fill = 0;
+                        F.t = 0;
+                        F.molten.visible = false;
+                        this.dropStallFlames(F);
+                    }
+                }
+
+                // The crucible tips to pour and swings back after; its surface glows as it fills
+                const tiltTo = F.state === 'pouring' ? 1.15 : F.state === 'hot' ? 0.3 : 0;
+                F.tilt += (tiltTo - F.tilt) * Math.min(1, dt * (F.state === 'pouring' ? 6 : 2));
+                F.pivot.rotation.z = -F.tilt;
+                const glow = F.state === 'filling' ? 0.25 + 0.75 * F.fill : 1;
+                const pulse = F.state === 'ready' ? 0.85 + 0.15 * Math.sin(this.elapsed * 8) : 1;
+                F.surfMat.color.setRGB(glow * pulse, glow * 0.45 * pulse, glow * 0.1);
+                if (F.state === 'pouring') {
+                    // The stream runs from the spout to where the iron meets the channel
+                    const sp = F.pivot.position;
+                    const tx = sp.x + Math.cos(F.tilt) * 1.25, ty = sp.y + 0.45 - Math.sin(F.tilt) * 0.9;
+                    F.stream.position.set(tx, ty, FOUNDRY_CH_Z);
+                    F.stream.scale.set(1, Math.max(0.1, ty - 0.08), 1);
+                }
+                // The lever ring: dim while the crucible fills, bright and pulsing when it can pour
+                const ready = F.state === 'ready';
+                F.ring.ring.material.opacity = ready ? 0.55 + 0.35 * Math.sin(this.elapsed * 7) : 0.16;
+                F.ring.disc.material.opacity = ready ? 0.14 : 0.04;
+                F.ring.fill.scale.setScalar(Math.max(0.001, ready ? F.pull / FOUNDRY_PULL : F.state === 'filling' ? F.fill * 0.35 : 0.001));
+                F.ring.fill.material.color.setHex(ready ? 0x34d399 : 0xff7a1e);
+                const armTo = F.state === 'pouring' || F.state === 'hot' ? 0.6 : ready ? -0.55 + 0.6 * (F.pull / FOUNDRY_PULL) : -0.55;
+                F.arm.rotation.x += (armTo - F.arm.rotation.x) * Math.min(1, dt * 8);
+                if (ready && !atLever && F.t > 0.5 && !F.readyCalled) {
+                    F.readyCalled = true;
+                    this.spawnFloatingText(L.x, L.z - 1.4, 'PULL THE LEVER', 'text-amber-200 text-sm');
+                }
+                if (!ready) F.readyCalled = false;
+            }
+
+            // =====================================================================
+            // ROOF RUN — houses, leaps, climbers and the stones that bring the roofs down
+            // =====================================================================
+            dressPlayer(elf) {
+                const L = this.knightLook;
+                if (!L || !this.playerMesh) return;
+                // The knight's parts are baked into a few meshes with the colours in their vertices, so the
+                // elf is a re-paint of those vertex colours: plate and tabard to Greywood leathers, the crimson
+                // cape and gold plume to a green hood and cloak, the visor to green eyes
+                if (!L.baked) {
+                    L.baked = [];
+                    this.playerMesh.traverse((o) => {
+                        if (o.isMesh && o.geometry && o.geometry.attributes.color) {
+                            const g = o.geometry;
+                            L.baked.push({ g, col: g.attributes.color.array.slice(), emis: g.attributes.emis ? g.attributes.emis.array.slice() : null });
+                        }
+                    });
+                }
+                const PAINT = [
+                    [0xd3dae3, 0x5d7a3a], [0x5a6372, 0x3d2b1c], [0xf2b330, 0xb8a36a], [0x1f4fd8, 0x2e5a2a], [0x16348f, 0x203f1d],
+                    [0x9e1616, 0x3d6b31], [0x7a1212, 0x2b5124], [0xf4a81c, 0x2f5a28], [0xfff3a0, 0xa7f3a0]
+                ].map(([a, b]) => [new THREE.Color(a), new THREE.Color(b)]);
+                for (const B of L.baked) {
+                    const ca = B.g.attributes.color;
+                    const ea = B.g.attributes.emis;
+                    ca.array.set(B.col);
+                    if (ea && B.emis) ea.array.set(B.emis);
+                    if (elf) {
+                        const a = ca.array;
+                        for (let k = 0; k < a.length; k += 3) {
+                            for (const [from, to] of PAINT) {
+                                if (Math.abs(a[k] - from.r) < 0.01 && Math.abs(a[k + 1] - from.g) < 0.01 && Math.abs(a[k + 2] - from.b) < 0.01) {
+                                    a[k] = to.r; a[k + 1] = to.g; a[k + 2] = to.b;
+                                    if (ea) { ea.array[k] = 0; ea.array[k + 1] = 0; ea.array[k + 2] = 0; }
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    ca.needsUpdate = true;
+                    if (ea) ea.needsUpdate = true;
+                }
+                L.ears.forEach((e) => { e.visible = elf; });
+            }
+
+            buildRoofRun() {
+                [...this.wallMats, this.roofMat, this.timberMat, this.wallMat].forEach((m) => { m.userData.shared = true; });
+                const R = {
+                    houses: [], cur: ROOF_START, jump: null, t: 0, spawnT: 2.5, rockT: ROOF_ROCK_FIRST, rocks: [], calledLast: false
+                };
+                const deck = this.mat(0x5b4330, { r: 0.95 });
+                const stone = this.mat(0x6b625a, { r: 0.95 });
+                ROOF_SPOTS.forEach(([x, z], i) => {
+                    const g = new THREE.Group();
+                    g.position.set(x, 0, z);
+                    this.scene.add(g);
+                    const body = new THREE.Group();
+                    g.add(body);
+                    const wall = this.part(body, new THREE.BoxGeometry(2.7, ROOF_H, 2.7), this.wallMats[i % this.wallMats.length], [0, ROOF_H / 2, 0], null, null, true);
+                    wall.receiveShadow = true;
+                    [0.7, ROOF_H - 0.1].forEach((y) => this.part(body, new THREE.BoxGeometry(2.78, 0.12, 2.78), this.timberMat, [0, y, 0]));
+                    const top = this.part(body, new THREE.BoxGeometry(3.0, 0.2, 3.0), deck, [0, ROOF_H + 0.1, 0], null, null, true);
+                    top.receiveShadow = true;
+                    // A low lip round the deck, a chimney, and lit windows on the sides the camera sees
+                    [[0, 1.45, 3.0, 0.14], [0, -1.45, 3.0, 0.14], [1.45, 0, 0.14, 3.0], [-1.45, 0, 0.14, 3.0]].forEach(([lx, lz, w, d]) => {
+                        this.part(body, new THREE.BoxGeometry(w, 0.16, d), stone, [lx, ROOF_H + 0.28, lz]);
+                    });
+                    this.part(body, new THREE.BoxGeometry(0.45, 0.7, 0.45), stone, [-0.95, ROOF_H + 0.55, -0.95], null, null, true);
+                    [[1.36, 0.95, 0], [0, 0.95, 1.36]].forEach(([wx, wy, wz]) => {
+                        [-0.6, 0.6].forEach((o) => {
+                            const win = this.part(body, new THREE.BoxGeometry(wx ? 0.06 : 0.42, 0.5, wz ? 0.06 : 0.42), this.glowMat(0xffa040, 1, false), [wx || o, wy + 0.6, wz || o]);
+                            win.castShadow = false;
+                        });
+                    });
+                    // The number to press on a keyboard, painted small on the deck
+                    this.addContactShadow(g, 3.6);
+                    R.houses.push({ i, x, z, h: ROOF_H + 0.2, group: g, body, intact: true, flames: [], targeted: false });
+                });
+                // The archer starts on a roof
+                const H = R.houses[ROOF_START];
+                const P = this.player;
+                P.x = H.x;
+                P.z = H.z;
+                P.lift = H.h;
+                P.weapon = 'bow';
+                P.attackCooldownMax = ROOF_BOW_CD;
+                this.applyWeaponVisuals();
+                this.dressPlayer(true);
+                const wb = document.getElementById('btn-weapon');
+                if (wb) wb.style.display = 'none';
+                // The walking hint doesn't apply up here
+                this.hintHidden = true;
+                document.getElementById('hud-hint').style.opacity = '0';
+                // A gold marker on the roof you're standing on
+                const mark = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.3, 40), new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+                mark.rotation.x = -Math.PI / 2;
+                mark.renderOrder = 4;
+                this.scene.add(mark);
+                R.mark = mark;
+                return R;
+            }
+
+            teardownRoofRun(R) {
+                R.houses.forEach((h) => { this.dropStallFlames(h); this.disposeFx(h.group); });
+                R.rocks.forEach((rk) => { this.disposeFx(rk.ring); this.disposeFx(rk.boulder); });
+                this.disposeFx(R.mark);
+                this.dressPlayer(false);
+                const wb = document.getElementById('btn-weapon');
+                if (wb) wb.style.display = '';
+                if (this.player) this.player.lift = 0;
+            }
+
+            // A tap picks the roof drawn nearest to where the finger came down
+            roofTap(px, py) {
+                const R = this.siege.roof;
+                const fw = this.frame.clientWidth, fh = this.frame.clientHeight;
+                const v = this._projTmp3 || (this._projTmp3 = new THREE.Vector3());
+                let best = -1;
+                let bestD = Math.max(90, fw * 0.3);
+                R.houses.forEach((h, i) => {
+                    if (!h.intact) return;
+                    v.set(h.x, h.h, h.z).project(this.camera);
+                    const d = Math.hypot((v.x * 0.5 + 0.5) * fw - px, (-v.y * 0.5 + 0.5) * fh - py);
+                    if (d < bestD) { bestD = d; best = i; }
+                });
+                if (best >= 0) this.roofJumpTo(best);
+            }
+
+            roofJumpTo(i) {
+                const S = this.siege;
+                const R = S && S.roof;
+                if (!R || this.state !== 'PLAYING' || R.jump) return;
+                const to = R.houses[i];
+                if (!to || !to.intact || i === R.cur) return;
+                const from = R.houses[R.cur];
+                const P = this.player;
+                const d = Math.hypot(to.x - P.x, to.z - P.z);
+                R.jump = { from, to, ti: i, sx: P.x, sz: P.z, sy: P.lift || 0, t: 0, dur: 0.42 + d * 0.035 };
+                P.iframes = Math.max(P.iframes, R.jump.dur + 0.1);
+                sound.playRoll();
+                this.vibrate(15);
+                this.spawnBurst(P.x, (P.lift || 0) + 0.2, P.z, 0x8a7d70, 6, 'dust', { size: 1.1, speed: 2.5 });
+            }
+
+            // The roof under the archer is coming down: that's the end of the run
+            roofFall() {
+                const P = this.player;
+                const R = this.siege.roof;
+                R.jump = null;
+                this.damagePlayer(P.maxHp * 10, 'collapse');
+                if (this.state !== 'PLAYING') return;
+                // A Last Oath kept the elf alive: leap to the nearest roof still standing, if there is one
+                const next = R.houses.filter((h) => h.intact).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
+                if (next) {
+                    R.cur = -1;
+                    R.jump = { from: null, to: next, ti: next.i, sx: P.x, sz: P.z, sy: P.lift || 0, t: 0, dur: 0.6 };
+                    P.iframes = 0.8;
+                } else {
+                    P.deathCause = 'collapse';
+                    this.triggerEnding('ROOF_FELL');
+                }
+            }
+
+            pickRoofFoe(t) {
+                const r = Math.random();
+                if (t > 70 && r < 0.05 + Math.min(0.06, t / 4000)) return 'troll';
+                if (t > 25 && r < 0.2) return 'leerlaffer';
+                if (t > 40 && r < 0.28) return 'archer';
+                return 'gorbling';
+            }
+
+            launchRock(house, miss) {
+                const R = this.siege.roof;
+                let x = house.x, z = house.z, y = house.h;
+                if (miss) {
+                    // Over-thrown or short: it lands in the street beside the roof
+                    const a = Math.random() * Math.PI * 2;
+                    x = Math.max(T_MIN, Math.min(T_MAX, house.x + Math.cos(a) * 3.2));
+                    z = house.z + Math.sin(a) * 3.2;
+                    y = 0;
+                } else {
+                    house.targeted = true;
+                }
+                const ring = this.makeReticle(x, z, 1.2);
+                ring.position.y = y + 0.06;
+                ring.scale.setScalar(miss ? 1.0 : 1.35);
+                if (!this.rockMat) {
+                    this.rockMat = new THREE.MeshStandardMaterial({ color: 0x2b2520, roughness: 1, metalness: 0, flatShading: true });
+                    this.rockMat.userData.shared = true;
+                    this.coreMat = new THREE.MeshBasicMaterial({ color: 0xffa040, toneMapped: false });
+                    this.coreMat.userData.shared = true;
+                }
+                const boulder = new THREE.Group();
+                boulder.add(new THREE.Mesh(this.geo('cat_rock', () => new THREE.DodecahedronGeometry(0.95, 0)), this.rockMat));
+                boulder.add(new THREE.Mesh(this.geo('cat_core', () => new THREE.IcosahedronGeometry(0.9, 0)), this.coreMat));
+                boulder.scale.setScalar(miss ? 0.9 : 1.15);
+                boulder.visible = false;
+                this.scene.add(boulder);
+                R.rocks.push({ house: miss ? null : house, x, y, z, t: 0, ring, boulder, miss });
+                if (!miss && house.i === R.cur && !R.jump) {
+                    this.spawnFloatingText(house.x, house.z - 1.6, 'JUMP!', 'text-amber-300 text-xl');
+                    sound.playBell();
+                }
+            }
+
+            destroyHouse(H) {
+                const R = this.siege.roof;
+                H.intact = false;
+                H.targeted = false;
+                H.body.visible = false;
+                // A heap of broken timber and stone where the house stood, still burning
+                const rubble = this.mat(0x4a3f37, { r: 1 });
+                for (let k = 0; k < 7; k++) {
+                    const sz = 0.5 + Math.random() * 0.7;
+                    this.part(H.group, new THREE.BoxGeometry(sz, sz * 0.6, sz), k % 2 ? rubble : this.timberMat,
+                        [(Math.random() - 0.5) * 2.4, sz * 0.3, (Math.random() - 0.5) * 2.4], [Math.random(), Math.random() * 3, Math.random()], null, true);
+                }
+                H.flames.push(this.makeFlame(H.group, 0.3, 0.5, -0.2, 0.9), this.makeFlame(H.group, -0.6, 0.3, 0.6, 0.6));
+                sound.playCollapse();
+                this.addScreenShake(0.5, 0.5);
+                this.vibrate(70);
+                this.spawnBurst(H.x, 1.5, H.z, 0x6b5e52, 22, 'dust', { size: 2, speed: 4 });
+                this.spawnBurst(H.x, 1.6, H.z, 0xff8a2a, 16, 'spark', { speed: 7 });
+                this.flashLight(H.x, 2.5, H.z, 0xff6a20, 8, 0.5);
+                // Whatever was on it or climbing it comes down with it; the street around it is crushed
+                for (const e of this.enemies) {
+                    if (e.dead) continue;
+                    const onIt = e.climbH === H && e.roofState !== 'street';
+                    if (onIt || Math.hypot(e.mesh.position.x - H.x, e.mesh.position.z - H.z) <= 2.6 + e.radius * 0.5) {
+                        e.revealed = true;
+                        this.damageEnemy(e, onIt ? 999 : 90, 'collapse');
+                    }
+                }
+                const left = R.houses.filter((h) => h.intact).length;
+                this.spawnFloatingText(H.x, H.z - 1.2, left ? `${left} ROOF${left === 1 ? '' : 'S'} LEFT` : 'NO ROOFS LEFT', 'text-orange-200 text-sm');
+                if (R.houses[R.cur] === H && !R.jump) this.roofFall();
+            }
+
+            roofFoeFall(e) {
+                const H = e.climbH;
+                e.roofState = 'fall';
+                e.fallV = 0;
+                if (H) {
+                    const dx = e.mesh.position.x - H.x, dz = e.mesh.position.z - H.z, d = Math.hypot(dx, dz) || 1;
+                    e.fallTo = { x: H.x + (dx / d) * (ROOF_HALF + 0.9), z: H.z + (dz / d) * (ROOF_HALF + 0.9) };
+                } else {
+                    e.fallTo = { x: e.mesh.position.x, z: e.mesh.position.z };
+                }
+            }
+
+            // One foe of the horde in the Roof Run. Returns false for archers, which keep their own logic.
+            updateRoofFoe(e, dt) {
+                if (e.type === 'archer') return false;
+                const R = this.siege.roof;
+                const P = this.player;
+                const m = e.mesh.position;
+                if (!e.roofState) e.roofState = 'street';
+                // Shield-bashed (or otherwise stunned) on a wall or a roof: knocked off
+                if (e.stun > 0) {
+                    e.stun -= dt;
+                    if (e.roofState === 'climb' || e.roofState === 'top') this.roofFoeFall(e);
+                    else if (e.roofState !== 'fall') {
+                        this.animateRig(e.rig, dt, false, e.speed);
+                        e.rig.body.rotation.z = Math.sin(this.elapsed * 24) * 0.14;
+                        return true;
+                    }
+                }
+                if (e.atkCd > 0) e.atkCd -= dt;
+                const tgt = R.jump ? R.jump.to : R.houses[R.cur];
+                const st = e.roofState;
+                e.roofUp = st !== 'street';
+
+                if (st === 'fall') {
+                    e.fallV += 22 * dt;
+                    m.y = Math.max(0, m.y - e.fallV * dt);
+                    m.x += (e.fallTo.x - m.x) * Math.min(1, dt * 6);
+                    m.z += (e.fallTo.z - m.z) * Math.min(1, dt * 6);
+                    if (m.y <= 0) {
+                        e.roofState = 'street';
+                        e.climbH = null;
+                        e.roofUp = false;
+                        e.stun = Math.max(e.stun, 0.5);
+                        this.spawnBurst(m.x, 0.3, m.z, 0x7a6a5a, 3, 'dust', { size: 1 });
+                    }
+                    this.animateRig(e.rig, dt, false, e.speed);
+                    return true;
+                }
+
+                if (st === 'climb') {
+                    const H = e.climbH;
+                    if (!H || !H.intact || H !== tgt) { this.roofFoeFall(e); return true; }
+                    e.climbT += dt;
+                    const dur = (ROOF_CLIMB[e.type] || 3) * (e.stunSlow || 1);
+                    m.y = Math.min(1, e.climbT / dur) * H.h;
+                    e.mesh.rotation.y = Math.atan2(H.x - m.x, H.z - m.z);
+                    e.rig.body.rotation.x = -0.35;
+                    this.animateRig(e.rig, dt, true, e.speed * 0.8);
+                    if (e.climbT >= dur) {
+                        // Over the lip and onto the roof
+                        const dx = m.x - H.x, dz = m.z - H.z, d = Math.hypot(dx, dz) || 1;
+                        m.x = H.x + (dx / d) * (ROOF_HALF - 0.35);
+                        m.z = H.z + (dz / d) * (ROOF_HALF - 0.35);
+                        m.y = H.h;
+                        e.rig.body.rotation.x = 0;
+                        e.roofState = 'top';
+                    }
+                    return true;
+                }
+
+                if (st === 'top') {
+                    const H = e.climbH;
+                    if (!H || !H.intact) { this.roofFoeFall(e); return true; }
+                    // The archer leapt away: jump down and go after her
+                    if (H !== R.houses[R.cur] || R.jump) { this.roofFoeFall(e); return true; }
+                    const dx = P.x - m.x, dz = P.z - m.z, d = Math.hypot(dx, dz);
+                    const reach = e.radius + 0.6;
+                    if (d > 0.05) e.mesh.rotation.y = Math.atan2(dx, dz);
+                    if (d > reach) {
+                        m.x += (dx / d) * e.speed * 0.8 * dt;
+                        m.z += (dz / d) * e.speed * 0.8 * dt;
+                        m.x = Math.max(H.x - ROOF_HALF + 0.2, Math.min(H.x + ROOF_HALF - 0.2, m.x));
+                        m.z = Math.max(H.z - ROOF_HALF + 0.2, Math.min(H.z + ROOF_HALF - 0.2, m.z));
+                    } else if (e.atkCd <= 0) {
+                        e.atkCd = e.type === 'leerlaffer' ? 0.85 : 1.05;
+                        e.rig.swing = e.rig.swingMax;
+                        this.damagePlayer(e.damage, e.type, e);
+                    }
+                    m.y = H.h;
+                    this.animateRig(e.rig, dt, d > reach, e.speed);
+                    return true;
+                }
+
+                // In the street: make for the foot of the archer's roof, going round the other houses
+                m.y = 0;
+                if (!tgt || !tgt.intact) {
+                    this.animateRig(e.rig, dt, false, e.speed);
+                    return true;
+                }
+                const wallR = ROOF_HALF + 0.35 + e.radius * 0.4;
+                let dx = m.x - tgt.x, dz = m.z - tgt.z;
+                let d = Math.hypot(dx, dz) || 1;
+                const bx = tgt.x + (dx / d) * (wallR + 0.05), bz = tgt.z + (dz / d) * (wallR + 0.05);
+                let mx = bx - m.x, mz = bz - m.z;
+                const md = Math.hypot(mx, mz);
+                if (md < 0.3) {
+                    e.roofState = 'climb';
+                    e.climbT = 0;
+                    e.climbH = tgt;
+                    e.roofUp = true;
+                    return true;
+                }
+                const spd = e.speed * (e.type === 'leerlaffer' ? 1.15 : 1);
+                m.x += (mx / md) * spd * dt;
+                m.z += (mz / md) * spd * dt;
+                for (const H of R.houses) {
+                    if (!H.intact) continue;
+                    const hx = m.x - H.x, hz = m.z - H.z, hd = Math.hypot(hx, hz) || 0.01;
+                    const rr = H === tgt ? wallR : ROOF_HALF + 0.45 + e.radius * 0.4;
+                    if (hd < rr) {
+                        m.x = H.x + (hx / hd) * rr;
+                        m.z = H.z + (hz / hd) * rr;
+                    }
+                }
+                m.x = Math.max(X_MIN, Math.min(X_MAX, m.x));
+                e.mesh.rotation.y = Math.atan2(mx, mz);
+                this.animateRig(e.rig, dt, true, e.speed);
+                return true;
+            }
+
+            updateRoofRun(dt) {
+                const S = this.siege;
+                const R = S.roof;
+                const P = this.player;
+                R.t += dt;
+                if (S.phase === 'calm' && R.t > 3) S.phase = 'run';
+
+                // The leap: an arc from roof to roof
+                if (R.jump) {
+                    const J = R.jump;
+                    J.t += dt;
+                    const k = Math.min(1, J.t / J.dur);
+                    P.x = J.sx + (J.to.x - J.sx) * k;
+                    P.z = J.sz + (J.to.z - J.sz) * k;
+                    P.lift = J.sy + (J.to.h - J.sy) * k + Math.sin(k * Math.PI) * 2.2;
+                    this.playerMesh.rotation.y = Math.atan2(J.to.x - J.sx, J.to.z - J.sz);
+                    if (k >= 1) {
+                        R.jump = null;
+                        if (!J.to.intact) {
+                            // The roof went while she was in the air
+                            P.lift = 0.6;
+                            R.cur = J.ti;
+                            this.roofFall();
+                            if (this.state !== 'PLAYING') return;
+                        } else {
+                            R.cur = J.ti;
+                            P.lift = J.to.h;
+                            this.spawnBurst(P.x, P.lift + 0.1, P.z, 0x8a7d70, 6, 'dust', { size: 1.1, speed: 2 });
+                            if (R.rocks.some((rk) => rk.house === J.to)) this.spawnFloatingText(P.x, P.z - 1.6, 'JUMP!', 'text-amber-300 text-xl');
+                        }
+                    }
+                } else if (R.houses[R.cur]) {
+                    const H = R.houses[R.cur];
+                    P.x = H.x;
+                    P.z = H.z;
+                    P.lift = H.h;
+                }
+                if (R.mark) {
+                    const H = R.houses[R.cur];
+                    R.mark.visible = !!(H && H.intact && !R.jump);
+                    if (H) R.mark.position.set(H.x, H.h + 0.06, H.z);
+                    R.mark.material.opacity = 0.35 + 0.2 * Math.sin(this.elapsed * 5);
+                }
+
+                // The horde keeps coming, faster and thicker the longer the run lasts
+                R.spawnT -= dt;
+                if (R.spawnT <= 0) {
+                    R.spawnT = Math.max(0.5, 1.9 - R.t * 0.007) * (0.8 + Math.random() * 0.4);
+                    const pack = Math.min(4, 1 + Math.floor(R.t / 45) + (Math.random() < 0.3 ? 1 : 0));
+                    for (let k = 0; k < pack; k++) this.spawnEnemy(this.pickRoofFoe(R.t), { capBonus: 8, pressure: true });
+                }
+
+                // Catapult stones: a mark on a roof, then the stone. A hit roof is gone for good.
+                R.rockT -= dt;
+                if (R.rockT <= 0) {
+                    R.rockT = Math.max(ROOF_ROCK_GAP[1], ROOF_ROCK_GAP[0] - R.t * 0.05) * (0.85 + Math.random() * 0.3);
+                    const open = R.houses.filter((h) => h.intact && !h.targeted);
+                    if (open.length) {
+                        const mine = R.houses[R.cur];
+                        const others = open.filter((h) => h !== mine);
+                        const pick = (open.includes(mine) && (Math.random() < 0.5 || !others.length)) ? mine : others[Math.floor(Math.random() * others.length)];
+                        // While more than one roof stands, some stones miss
+                        const miss = R.houses.filter((h) => h.intact).length > 1 && Math.random() < ROOF_ROCK_MISS;
+                        this.launchRock(pick, miss);
+                    }
+                }
+                for (let i = R.rocks.length - 1; i >= 0; i--) {
+                    const rk = R.rocks[i];
+                    rk.t += dt;
+                    const k = Math.min(1, rk.t / ROOF_ROCK_WARN);
+                    this.animateReticle(rk.ring, k, this.elapsed, dt);
+                    // The stone shows for the last part of its flight, dropping in from the north
+                    const fly = Math.max(0, (k - 0.45) / 0.55);
+                    rk.boulder.visible = fly > 0;
+                    if (fly > 0) {
+                        rk.boulder.position.set(rk.x + (1 - fly) * 5, rk.y + 0.6 + (1 - fly * fly) * 14, rk.z - (1 - fly) * 9);
+                        rk.boulder.rotation.x += dt * 4;
+                        rk.boulder.rotation.z += dt * 3;
+                    }
+                    if (k >= 1) {
+                        R.rocks.splice(i, 1);
+                        this.disposeFx(rk.ring);
+                        this.disposeFx(rk.boulder);
+                        if (rk.house && rk.house.intact) {
+                            this.destroyHouse(rk.house);
+                            if (this.state !== 'PLAYING') return;
+                        } else {
+                            // A miss: the street takes it
+                            sound.playImpact(true);
+                            this.addScreenShake(0.3, 0.3);
+                            this.spawnBurst(rk.x, 0.6, rk.z, 0x6b5e52, 14, 'dust', { size: 1.6, speed: 3.5 });
+                            this.spawnBurst(rk.x, 0.8, rk.z, 0xff8a2a, 10, 'spark', { speed: 6 });
+                            for (const e of this.enemies) {
+                                if (e.dead || e.roofUp) continue;
+                                if (Math.hypot(e.mesh.position.x - rk.x, e.mesh.position.z - rk.z) <= 1.8 + e.radius * 0.5) {
+                                    e.revealed = true;
+                                    this.damageEnemy(e, 90, 'boulder');
+                                }
+                            }
+                            if (this.state !== 'PLAYING') return;
+                        }
+                    }
+                }
+                const left = R.houses.filter((h) => h.intact).length;
+                if (left === 1 && !R.calledLast) {
+                    R.calledLast = true;
+                    this.showCard('Roof Run', 'The Last Roof', 'Nowhere left to leap. Make every arrow count.');
+                }
+                this.renderRoofBanner(left);
+            }
+
+            renderRoofBanner(left) {
+                const S = this.siege;
+                const R = S.roof;
+                const el = document.getElementById('hud-event');
+                el.classList.remove('hidden');
+                const danger = R.rocks.some((rk) => rk.house && rk.house === R.houses[R.cur]) && !R.jump;
+                el.classList.toggle('failed', danger);
+                el.classList.toggle('holding', false);
+                const title = `🏹 Roof Run · ${this.formatTime(this.elapsed)}`;
+                const sub = S.phase === 'calm' ? S.K.calmSub
+                    : danger ? 'A stone is coming down on your roof: jump!'
+                    : `${left} of ${R.houses.length} roofs standing · ${this.player.kills} felled` + (S.streak >= 5 ? ` · streak ${S.streak}` : '');
+                if (this._evTitle !== title) { this._evTitle = title; document.getElementById('hud-event-title').textContent = title; }
+                if (this._evSub !== sub) { this._evSub = sub; document.getElementById('hud-event-sub').textContent = sub; }
+                document.getElementById('hud-event-pct').textContent = '';
+                document.getElementById('hud-event-bar').style.width = `${(left / R.houses.length) * 100}%`;
+            }
+
             renderSiegeBanner(alive) {
                 const S = this.siege;
                 const el = document.getElementById('hud-event');
                 el.classList.remove('hidden');
                 el.classList.toggle('holding', S.phase === 'breather' || S.phase === 'won');
                 el.classList.remove('failed');
-                const n = SIEGE_WAVES.length;
+                const n = S.waves.length;
+                const icon = S.K.icon;
+                const F = S.foundry;
+                // The crucible's state, for the foundry's banner
+                const cru = !F ? '' : F.state === 'ready' ? 'Crucible full: pull the lever!'
+                    : F.state === 'filling' ? `crucible ${Math.floor(F.fill * 100)}%` : 'the iron runs';
                 let title;
                 let sub;
                 let prog = 0;
                 if (S.phase === 'calm') {
-                    title = '🔥 Market Siege';
-                    sub = 'Hold the square. Herd the townsfolk south as the stalls burn.';
+                    title = `${icon} ${S.K.name}`;
+                    sub = S.K.calmSub;
                 } else if (S.phase === 'wave') {
                     const left = S.queue.length + alive;
                     const done = this.player.kills - S.waveKillsAt;
                     prog = S.waveTotal ? Math.min(1, done / S.waveTotal) : 0;
-                    title = `🔥 Wave ${S.wave} of ${n}`;
-                    sub = `${SIEGE_WAVES[S.wave - 1].note} · ${left} left` + (S.streak >= 5 ? ` · streak ${S.streak}` : '');
+                    title = `${icon} Wave ${S.wave} of ${n}`;
+                    sub = (F ? `${left} left · ${cru}` : `${S.waves[S.wave - 1].note} · ${left} left`) + (S.streak >= 5 ? ` · streak ${S.streak}` : '');
                 } else if (S.phase === 'breather') {
                     prog = 1;
-                    title = `🔥 Wave ${S.wave} held`;
-                    sub = `Catch your breath. Wave ${S.wave + 1} in ${Math.max(1, Math.ceil(SIEGE_BREATHER - S.t))}s`;
+                    title = `${icon} Wave ${S.wave} held`;
+                    sub = `Catch your breath. Wave ${S.wave + 1} in ${Math.max(1, Math.ceil(SIEGE_BREATHER - S.t))}s` + (F ? ` · ${cru}` : '');
                 } else {
                     prog = 1;
-                    title = '🔥 The market holds';
+                    title = `${icon} ${S.K.wonTitle}`;
                     sub = 'The horde is broken.';
                 }
                 if (this._evTitle !== title) { this._evTitle = title; document.getElementById('hud-event-title').textContent = title; }
@@ -7506,6 +8496,7 @@
             }
 
             triggerRollScreen(sx, sy) {
+                if (this.siege && this.siege.roof) return; // no rolling off a roof
                 const g = this.screenToGround(sx, sy);
                 this.triggerRoll(g.x, g.z);
             }
@@ -7547,6 +8538,7 @@
             // =====================================================================
             cycleWeapon(to) {
                 if (this.state !== 'PLAYING') return;
+                if (this.siege && this.siege.roof) return; // the elf only carries a bow
                 const P = this.player;
                 const next = to || WEAPON_ORDER[(WEAPON_ORDER.indexOf(P.weapon) + 1) % WEAPON_ORDER.length];
                 if (next === P.weapon) return;
@@ -7603,6 +8595,7 @@
                     if (e.type === 'giant') score += 3;
                     else if (e.type === 'troll') score += 1.5;
                     if (e.hp <= dmg) score += 1;
+                    if (e.roofState === 'climb' || e.roofState === 'top') score += 9;
                     if (score > bestScore) { bestScore = score; best = e; }
                 }
                 return best;
@@ -7658,7 +8651,7 @@
                     const trail = new THREE.Mesh(this.geo('arrow_trail', () => new THREE.BoxGeometry(0.03, 0.03, 1.4)), this.glowMat(0xffc46a, 0.45, true));
                     trail.position.z = -0.9;
                     g.add(trail);
-                    g.position.set(P.x + fx * 0.6, 1.15, P.z + fz * 0.6);
+                    g.position.set(P.x + fx * 0.6, 1.15 + (P.lift || 0), P.z + fz * 0.6);
                     g.rotation.y = ang;
                     this.scene.add(g);
                     this.projectiles.push({
@@ -7708,6 +8701,10 @@
                         p.mesh.position.x += p.dirX * p.speed * dt;
                         p.mesh.position.z += p.dirZ * p.speed * dt;
                         p.mesh.rotation.y = Math.atan2(p.dirX, p.dirZ);
+                        if (p.mesh.position.y > 1.2) {
+                            const ty = 1.0 + (p.target && !p.target.dead ? p.target.mesh.position.y : 0);
+                            p.mesh.position.y = Math.max(ty, p.mesh.position.y - dt * 10);
+                        }
                         p.life -= dt;
                         for (const e of this.enemies) {
                             if (e.dead || !e.revealed || p.hit.has(e)) continue;
@@ -8541,7 +9538,9 @@
                 window.addEventListener('resize', () => this.handleResize());
 
                 document.getElementById('btn-start').addEventListener('click', () => this.startGame('main'));
-                document.getElementById('btn-siege').addEventListener('click', () => this.startGame('siege'));
+                document.getElementById('btn-siege').addEventListener('click', () => this.startGame('siege', this.featuredKind));
+                document.getElementById('btn-siege-alt').addEventListener('click', () => this.startGame('siege', this.otherKinds()[0]));
+                document.getElementById('btn-siege-alt2').addEventListener('click', () => this.startGame('siege', this.otherKinds()[1]));
                 document.getElementById('btn-restart').addEventListener('click', () => this.startGame());
                 document.getElementById('btn-end-menu').addEventListener('click', () => this.backToTitle());
                 const openBook = () => {
@@ -8617,6 +9616,11 @@
                 this.frame.addEventListener('pointerdown', (e) => {
                     if (this.state !== 'PLAYING') return;
                     if (e.target.closest('button')) return;
+                    if (this.siege && this.siege.roof) {
+                        const r = this.frame.getBoundingClientRect();
+                        this.roofTap(e.clientX - r.left, e.clientY - r.top);
+                        return;
+                    }
 
                     const rect = this.frame.getBoundingClientRect();
                     const x = e.clientX - rect.left;
@@ -8705,6 +9709,8 @@
                     if (this.state !== 'PLAYING') return;
                     this.keys[e.code] = true;
                     if (e.code === 'Space') this.triggerShieldBash();
+                    const roofKey = /^Digit([1-6])$/.exec(e.code);
+                    if (roofKey && this.siege && this.siege.roof && !e.repeat) this.roofJumpTo(+roofKey[1] - 1);
                     if (e.code === 'KeyQ' || e.code === 'KeyE' || e.code === 'Tab') {
                         e.preventDefault();
                         if (!e.repeat) this.cycleWeapon();

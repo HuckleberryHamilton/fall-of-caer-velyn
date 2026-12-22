@@ -27,6 +27,10 @@ The rule of thumb: **reuse 80%, add 20%.** If an idea needs a brand new engine, 
 > Five waves, eight stalls that burn and fall in, townsfolk to save, a kill streak, and two new
 > Fates (*The Market Holds* for winning, *Ash in the Market* for falling). The knobs to tune it are
 > `SIEGE_WAVES` and the `SIEGE_` numbers near the top of the game's script.
+>
+> The two stall rows stand further apart than they first did (far row 6.5 from the middle of the
+> street, near row 5.4; both were 5), so there's more open street to fight in. The far row moves out
+> more because a tall phone's screen has more room on that side.
 
 > *The Market Quarter is burning, the gates behind it are shut, and the stalls are full of people who
 > didn't run in time. You are not retreating tonight. You are holding.*
@@ -98,7 +102,98 @@ Swarmlings and fire spreading come in version two, once it feels right.
 
 ---
 
-## 2. The War Below
+## 2. Foundry Siege
+
+> **Status: first version is in the game.** It takes turns with the Market Siege as the title
+> screen's featured event (see *Taking turns* below). Five waves, a crucible of molten iron you pour
+> across the street, forge hands to save, and two new Fates (*The Foundry Holds* for winning, *Cast
+> in Iron* for falling). The knobs are `FOUNDRY_WAVES` and the `FOUNDRY_` numbers near the top of the
+> game's script.
+
+> *The founders of Caer Velyn cast its bells, its gates and its swords. Tonight the crucible is full
+> and the horde is in the alley. Pour it.*
+
+### What it is
+A **stand-and-hold** level in Foundry Alley (its colours and light). A stone channel runs across the
+street, with the foundry's crucible hanging over its far end. The crucible fills with molten iron over
+about 12 seconds. When it's full, stand in the lever ring for a moment and it tips: iron runs the length
+of the channel, burning everything in it, and the channel stays molten for a few seconds after.
+
+### The twist
+The Market Siege's fire spreads on its own and you make use of it. In the Foundry Siege **you choose
+when the fire falls.** The whole level is a timing puzzle:
+- **Lure, then pour.** The horde comes from the north and has to cross the channel to reach you. Wait
+  until the pack is in it.
+- **Keep the forge hands out.** Twice a wave the workshop north of the channel bursts open and forge
+  hands run south, across the channel. Pour while they're in it and they burn. Once the channel is
+  molten they wait at its edge until it cools.
+- **Don't stand in it yourself.** The pour hurts the knight too.
+
+### Reused from the game today
+| Piece | How it's reused |
+|---|---|
+| Market Siege | Waves, wave director, breathers, kill streak, wave boon, banner, records |
+| Foundry Alley district | Colours, fog and grading |
+| Dragon's line of fire | The pour: a line that sweeps along and burns what it reaches |
+| Burning stalls | The molten channel: hurts whatever stands in it every half second |
+| Hold rings | The lever ring |
+| Event facades (the Barred Door) | The forge hands' workshop |
+| Refugees and herding | The forge hands, unchanged |
+
+### What's new
+- The channel, crucible and lever (built from boxes and cylinders, no new assets).
+- Refugees halt at the edge of a molten channel instead of walking into it.
+- *The Foundry Holds* and *Cast in Iron* in the Book of Fates. *Cast in Iron* has its own story if the
+  knight dies in their own pour.
+
+### Taking turns
+`SIEGE_KINDS` lists the event levels and `SIEGE_ROTATION` their order (Market Siege, Foundry Siege,
+Roof Run). The title screen's big event button shows today's event, which changes at local midnight;
+small links under it play the other two now, tomorrow's first. Each event keeps its own best record. Add a new event by giving it an entry in `SIEGE_KINDS`, a
+build and update method like the foundry's, and a place in `SIEGE_ROTATION`.
+
+---
+
+## 3. Roof Run
+
+> **Status: first version is in the game.** The third event in the rotation, and the only one with no
+> win: like the main retreat, it's how long you last. Two new Fates (*The Roof Gave Way* if a roof comes
+> down under you, *The Last Arrow* if the horde gets you). The knobs are the `ROOF_` numbers near the
+> top of the game's script.
+
+> *An elf of the Greywood came to Caer Velyn to sell arrows, and stayed to use them.*
+
+### What it is
+You're an elf archer on the rooftops of the Temple Steps, shooting down into the horde. Six houses stand
+in the street. **Tap a roof to leap to it** (or press 1 to 6 on a keyboard). The bow fires on its own,
+about twice as fast as the knight's, and goes first for whatever is climbing your roof.
+
+- **The horde climbs.** Foes make for the roof you're on and climb its walls (a gorbling takes about 3
+  seconds, a leerlaffer 2, a troll 4). Shoot them off the wall, Bash them off the roof, or leap away:
+  anyone left on a roof you've left jumps down and comes after you.
+- **The stones come.** A catapult marks a roof, and about 3 seconds later the stone lands. A roof that's
+  hit is gone for good, along with everything on it or climbing it. About a third of the stones miss and
+  land in the street, crushing whatever's there. The stones come faster as the run goes on.
+- **No way out.** Fewer roofs means fewer places to leap. When the roof under you is hit, or the horde
+  pulls you down, the run is over. In testing, runs last about one and a half to two and a half minutes.
+
+### Reused from the game today
+| Piece | How it's reused |
+|---|---|
+| The knight's rig | Re-painted as the elf: green leathers and hood, pointed ears |
+| The bow | Unchanged, just quicker, with arrows that drop from the roof to their mark |
+| Catapult stones | Same reticle and boulder, aimed at roofs |
+| Temple Steps district | Colours, fog and grading |
+| Horde, boons, kill streak, Book of Fates | Unchanged |
+
+### What's new
+- Six houses with walkable roofs, tap-to-leap, and a held camera so every roof stays on screen.
+- Climbing: foes walk round the houses to the foot of your roof, climb, and fight you on top.
+- A best record by time lasted, then foes felled.
+
+---
+
+## 4. The War Below
 
 > *The horde didn't only come over the walls. It came up from under them. Gorbling sappers dug through
 > the old catacombs beneath Caer Velyn, and in the deepest one they built a shrine on top of something
@@ -184,7 +279,9 @@ The three-way fight is the whole idea, so that's the one thing that has to be in
 ## Suggested order to build
 
 1. **Market Siege, first version.** Smallest change (scrolling off, waves, burning stalls) and the
-   biggest feel payoff.
-2. **The War Below, first version.** The "hates everyone" rule is the one tricky piece, so prove it with
+   biggest feel payoff. *(Built.)*
+2. **Foundry Siege, first version.** A second stand-and-hold built on the Market Siege. *(Built.)*
+3. **Roof Run, first version.** Endless rooftop archery built on the same event framework. *(Built.)*
+4. **The War Below, first version.** The "hates everyone" rule is the one tricky piece, so prove it with
    one skeleton type first.
-3. Swarmlings, fire spreading, and the crypt boss once the first versions feel right in playtests.
+5. Swarmlings, fire spreading, and the crypt boss once the first versions feel right in playtests.
