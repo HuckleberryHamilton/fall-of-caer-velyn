@@ -164,32 +164,47 @@ build and update method like the foundry's, and a place in `SIEGE_ROTATION`.
 > *An elf of the Greywood came to Caer Velyn to sell arrows, and stayed to use them.*
 
 ### What it is
-You're an elf archer on the rooftops of the Temple Steps, shooting down into the horde. Six houses stand
-in the street. **Tap a roof to leap to it** (or press 1 to 6 on a keyboard). The bow fires on its own,
-about twice as fast as the knight's, and goes first for whatever is climbing your roof.
+You're an elf archer on the rooftops of the Temple Steps. Six houses stand in a ring, and the road the
+refugees run down passes through the gaps and across the middle. **Tap a roof to leap to it** (or press
+1 to 6 on a keyboard). The bow fires on its own, about twice as fast as the knight's.
 
-- **The horde climbs.** Foes make for the roof you're on and climb its walls (a gorbling takes about 3
-  seconds, a leerlaffer 2, a troll 4). Shoot them off the wall, Bash them off the roof, or leap away:
-  anyone left on a roof you've left jumps down and comes after you.
+- **Cover the refugees.** Small groups of townsfolk run in from the north, through the ring and out to
+  the south. Foes in the street chase any refugee close by (leerlaffers from much farther off). Refugees
+  run a little faster and take a few more blows than in the main game.
+- **Arrows hit hardest up close.** Full power (1.6x) within 3.5 m, falling to 0.35x at the edge of the
+  archer's 10 m reach. Leaping to the roof nearest the refugees is how to keep them covered.
+- **The horde climbs.** Foes with nobody to chase make for your roof and climb its walls (a gorbling
+  takes about 3 seconds, a leerlaffer 2, a troll 4). Shoot them off the wall, Bash them off the roof, or
+  leap away: anyone left on a roof you've left jumps down and comes after you.
 - **The stones come.** A catapult marks a roof, and about 3 seconds later the stone lands. A roof that's
   hit is gone for good, along with everything on it or climbing it. About a third of the stones miss and
-  land in the street, crushing whatever's there. The stones come faster as the run goes on.
+  land in the street. The stones come faster as the run goes on.
 - **No way out.** Fewer roofs means fewer places to leap. When the roof under you is hit, or the horde
-  pulls you down, the run is over. In testing, runs last about one and a half to two and a half minutes.
+  pulls you down, the run is over. The record is time lasted, with refugees saved and foes felled
+  beside it. In testing, runs last about one and a half to two and a half minutes and save about half
+  the refugees.
+
+### Archer boons
+The Roof Run offers its own boons: ten for the archer only (*Quick Draw*, *Broadhead Arrows*, *Hawk's
+Sight*, *Wind Step*, *Greywood Leathers*, *Split Shot*, *Greywood Ivy*, *Rooftop Kick*, *Warden's Arrow*,
+*Feather Fall*), plus eight of the knight's that still make sense up there (*Keen Edge*, *Reaver's
+Hunger*, *Field Dressing*, *Shepherd of Caer Velyn*, *Oath of the Titan-Bane*, *Warden's Ward*, *Rally
+Cry*, *Fletcher's Quiver*). They're `ARCHER_ONLY` and `ARCHER_SHARED` in the script.
 
 ### Reused from the game today
 | Piece | How it's reused |
 |---|---|
 | The knight's rig | Re-painted as the elf: green leathers and hood, pointed ears |
-| The bow | Unchanged, just quicker, with arrows that drop from the roof to their mark |
+| The bow | Quicker, stronger up close, with arrows that drop from the roof to their mark |
+| Refugees and herding | Groups running down the road through the ring |
 | Catapult stones | Same reticle and boulder, aimed at roofs |
 | Temple Steps district | Colours, fog and grading |
 | Horde, boons, kill streak, Book of Fates | Unchanged |
 
 ### What's new
-- Six houses with walkable roofs, tap-to-leap, and a held camera so every roof stays on screen.
+- Six houses in a ring with walkable roofs, tap-to-leap, and a held camera so every roof stays on screen.
 - Climbing: foes walk round the houses to the foot of your roof, climb, and fight you on top.
-- A best record by time lasted, then foes felled.
+- Archer boons, and a best record by time lasted, then foes felled.
 
 ---
 
