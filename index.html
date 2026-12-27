@@ -15,7 +15,9 @@
             background: rgba(20, 14, 9, 0.8); color: #cbb99b; font-size: 11px; line-height: 1.35; opacity: 0.7;
         }
         #hud-fork b { display: block; font-family: Cinzel, serif; font-size: 13px; color: #f3d9a4; }
-        #hud-fork #fork-low { text-align: right; }
+        #hud-fork #fork-right { text-align: right; }
+        #hud-fork span { display: block; }
+        #hud-road { max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         #hud-fork > .on { opacity: 1; border-color: #fbbf24; background: rgba(74, 46, 14, 0.92); color: #fff0d2; }
         #fork-wall {
             display: none; position: absolute; top: 0; bottom: 0; left: -75%; width: 250%; z-index: 15; pointer-events: none;
@@ -314,7 +316,7 @@
             <!-- District & Timer Row -->
             <div class="flex items-center justify-between bg-stone-950/75 backdrop-blur-md border border-amber-900/50 rounded-2xl px-3.5 py-2 shadow-lg">
                 <div>
-                    <div class="text-[10px] uppercase tracking-widest text-amber-400/80 font-semibold">Retreating</div>
+                    <div id="hud-road" class="text-[10px] uppercase tracking-widest text-amber-400/80 font-semibold" style="letter-spacing: 0.06em">Retreating</div>
                     <div id="hud-district" class="font-cinzel text-sm font-bold text-amber-100">Market Quarter</div>
                 </div>
                 <div class="text-center">
@@ -370,8 +372,8 @@
                 ⚠ Belltower Masonry Fracturing Above!
             </div>
             <div id="hud-fork">
-                <div id="fork-high"><b>◀ High Road</b><span>More refugees<br>Narrow, heavy siege fire</span></div>
-                <div id="fork-low"><b>Low Road ▶</b><span>More foes, more Valor<br>Few refugees</span></div>
+                <div id="fork-left"><b></b><span></span><span></span></div>
+                <div id="fork-right"><b></b><span></span><span></span></div>
             </div>
             <div id="hud-event" class="hidden mx-auto">
                 <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
@@ -546,7 +548,7 @@
          * (merged into main). One push, one bump, no exceptions. This is the only
          * place the number lives.
          */
-        const GAME_REVISION = 8;
+        const GAME_REVISION = 9;
         (function showRevision() {
             const el = document.getElementById('rev-label');
             if (el) el.textContent = 'rev' + GAME_REVISION;
@@ -1352,24 +1354,40 @@
 
         /**
          * FORK IN THE ROAD — where the street splits, and what each road does to the run.
-         * refugee / catapult / horde multiply the district's own rates; valor multiplies Valor from kills.
+         * One stands before every district after the first. Each offers one mercy road (refugees, narrow) and one
+         * blood road (foes and Valor), on random sides, named afresh every run.
+         * refugee / catapult / horde multiply the district's own rates; add is added to them; valor multiplies
+         * Valor from kills. perk / cost are the two lines on the choice panel.
          */
-        const FORK_TEST = !!window.FCV_FORK_TEST; // test build: a fork every half minute or so
+        const FORK_TEST = !!window.FCV_FORK_TEST; // for testing: a fork every half minute or so
         const FORK_X = -1;            // middle of the street
         const FORK_W = 2.7;           // half-width of the building in the middle
         const FORK_L = 17;            // its length
         const FORK_SLOPE = 0.8;       // how quickly the prow widens
+        const FORK_LEAD = 18;         // seconds before a district begins that its fork appears
         const FORK_START_Z = 21;
         const FORK_COMMIT = 2.6;      // this far past the prow, the choice is made
         const FORK_YAW = 0.52;        // camera swing each side of the cut (radians, about 30 degrees)
         const FORK_CUT_T = 0.95;      // seconds from the choice to the scenery change
         const FORK_EASE_T = 1.5;      // seconds to settle on the new street
-        const FORK_LEDGE = 3;         // how much narrower the High Road is
-        const ROUTES = {
-            high: { name: 'High Road', refugee: 1.9, catapult: 1.6, horde: 0.75, valor: 1, narrow: true,
-                fog: 0x202733, ground: [0.95, 1.05, 1.25], note: 'More refugees · narrow ledge · heavy siege fire' },
-            low: { name: 'Low Road', refugee: 0.5, catapult: 0.6, horde: 1.7, valor: 1.6, narrow: false,
-                fog: 0x1a0d08, ground: [0.8, 0.62, 0.5], note: 'Few refugees · thick with foes · +60% Valor from kills' }
+        const FORK_LEDGE = 3;         // how much narrower a narrow road is
+        const ROADS = {
+            ledge: { group: 'mercy', refugee: 1.9, catapult: 1.6, horde: 0.75, valor: 1, narrow: true,
+                fog: 0x202733, ground: [0.95, 1.05, 1.25], perk: 'Many refugees', cost: 'Narrow, heavy siege fire',
+                first: ["Pilgrim's", "Bellringer's", "Falconer's", "Widow's", "Penitent's", "Lampwright's", "Old King's", "Stargazer's"],
+                last: ['Stair', 'Ledge', 'Climb', 'Rampart', 'Walk'] },
+            bridge: { group: 'mercy', refugee: 1.6, catapult: 0.8, horde: 0.9, valor: 1, narrow: true, add: { archer: 0.14 },
+                fog: 0x14232b, ground: [0.62, 0.78, 0.9], perk: 'More refugees', cost: 'Narrow, more archers',
+                first: ['Weeping', 'Gull', 'Drowned', 'Ninepenny', "Tinker's", "Hangman's", 'Silver', 'Crooked'],
+                last: ['Bridge', 'Span', 'Crossing'] },
+            lane: { group: 'blood', refugee: 0.5, catapult: 0.6, horde: 1.7, valor: 1.6, narrow: false,
+                fog: 0x1a0d08, ground: [0.8, 0.62, 0.5], perk: '+60% Valor from kills', cost: 'Many foes, few refugees',
+                first: ['Cutpurse', 'Eel', "Ratcatcher's", 'Gallows', 'Tallow', 'Mudlark', "Beggar's", 'Blackcat'],
+                last: ['Lane', 'Alley', 'Cut', 'Warren', 'Passage'] },
+            blaze: { group: 'blood', refugee: 0.8, catapult: 1, horde: 1.35, valor: 1.4, narrow: false, add: { sapper: 0.12, breach: 0.12 },
+                fog: 0x2e0f06, ground: [0.95, 0.55, 0.4], perk: '+40% Valor from kills', cost: 'More foes, sappers and fire',
+                first: ['Ember', 'Cinder', "Chandler's", 'Ashen', "Coalman's", "Thatcher's", "Baker's", 'Smoke'],
+                last: ['Row', 'Street', 'Yard', 'Way'] }
         };
 
         /**
@@ -6059,6 +6077,8 @@
                 if (P.weapon === 'bow') notes.push(`Your hunting bow was found among the stones, still strung.`);
                 else if (P.weapon === 'staff') notes.push(`Your stormglass staff was found unbroken, its orb still faintly warm.`);
                 if (P.level >= 12) notes.push(`You had risen to the ${P.level}th rank of valor, higher than any knight in the city's records.`);
+                // The way you came always gets its line
+                if (this.roads && this.roads.length) notes.splice(Math.min(2, notes.length), 0, `You fell back by way of ${list(this.roads)}.`);
                 return notes.slice(0, 3);
             }
 
@@ -6308,12 +6328,12 @@
                         break;
                     }
                 }
-                // The Temple Steps lie past the first fork: the Market Quarter lasts until the corner is turned
-                if (!siege && !this.forkDone) currentDistrict = 0;
+                // Every district lies past a fork: the old one lasts until the corner is turned
+                if (!siege) currentDistrict = Math.min(currentDistrict, this.roads.length);
                 if (currentDistrict !== this.districtIndex) {
                     this.districtIndex = currentDistrict;
                     this.applyDistrictTheme(currentDistrict);
-                    if (this.routeFresh) this.showCard(`${this.route.name} · into the`, DISTRICTS[currentDistrict].name, this.route.note);
+                    if (this.routeFresh) this.showCard(`By way of ${this.route.name}`, DISTRICTS[currentDistrict].name, `${this.route.perk} · ${this.route.cost} · +1 reroll`);
                     else this.showDistrictCard(currentDistrict);
                     sound.playHorn();
                     // Falling back to a fresh street: catch your breath, steady the masonry, re-think your oaths
@@ -6598,7 +6618,7 @@
                 if (this.spawnTimer <= 0) {
                     // Slow build: the horde thickens over ~10 minutes
                     const pace = Math.min(1, this.elapsed / 600);
-                    this.spawnTimer = Math.max(0.45, Math.max(0.8, 2.4 - pace * 1.6) / (1 + surge * 0.5)) * (0.8 + Math.random() * 0.4) / (this.route ? this.route.horde : 1);
+                    this.spawnTimer = Math.max(0.45, Math.max(0.8, 2.4 - pace * 1.6) / (1 + surge * 0.5)) * (0.8 + Math.random() * 0.4) / this.roadHorde();
                     // Trolls and giants are rationed: at most one big foe per 10 small ones
                     const bigAllowed = this.elapsed > FOE_INTRO.troll && this.smallSpawned >= (this.bigSpawned + 1) * 10;
                     const bigChance = 0.3 + pace * 0.2 + mods.troll + mods.giant;
@@ -7490,7 +7510,38 @@
             curMods() {
                 const m = DISTRICTS[this.districtIndex].mods;
                 const R = this.route;
-                return R ? { ...m, refugee: m.refugee * R.refugee, catapult: m.catapult * R.catapult } : m;
+                if (!R) return m;
+                const out = { ...m, refugee: m.refugee * R.refugee, catapult: m.catapult * R.catapult };
+                for (const k in R.add) out[k] += R.add[k];
+                return out;
+            }
+
+            // How much thicker the horde runs on this road. The last road goes on for good, so it bites half as hard.
+            roadHorde() {
+                if (!this.route) return 1;
+                return this.districtIndex >= DISTRICTS.length - 1 ? (1 + this.route.horde) / 2 : this.route.horde;
+            }
+
+            // One mercy road and one blood road, never the kind just walked, on random sides, with fresh names
+            rollRoads() {
+                const pick = (a) => a[Math.floor(Math.random() * a.length)];
+                const roll = (group) => {
+                    const last = this.route ? this.route.kind : null;
+                    const kind = pick(Object.keys(ROADS).filter((k) => ROADS[k].group === group && k !== last));
+                    const R = ROADS[kind];
+                    const first = pick(R.first.filter((f) => !this.roadNames.has(f)));
+                    this.roadNames.add(first);
+                    return { ...R, kind, name: `${first} ${pick(R.last)}` };
+                };
+                const pair = [roll('mercy'), roll('blood')];
+                return Math.random() < 0.5 ? pair : pair.reverse();
+            }
+
+            // When the next fork is due, or null once every road is behind you
+            forkDueAt() {
+                const n = this.roads.length;
+                if (n >= DISTRICTS.length - 1) return null;
+                return FORK_TEST ? this.forkNextAt : DISTRICTS[n + 1].startTime - FORK_LEAD;
             }
 
             setCamYaw(a) {
@@ -7508,8 +7559,10 @@
 
             resetFork() {
                 this.clearForkMesh();
-                this.forkDone = false;
-                this.forkNextAt = FORK_TEST ? 10 : 92;
+                this.roads = [];              // roads taken this run, in order
+                this.roadNames = new Set();   // name words used up this run
+                this.forkNextAt = 10;
+                document.getElementById('hud-road').textContent = 'Retreating';
                 this.route = null;
                 this.routeFresh = false;
                 this.setCamYaw(0);
@@ -7543,6 +7596,7 @@
                 g.fillStyle = '#ffe2a8';
                 g.font = '800 58px Cinzel, Georgia, serif';
                 g.textAlign = 'center'; g.textBaseline = 'middle';
+                for (let px = 58; px > 30 && g.measureText(text).width > 395; px -= 2) g.font = `800 ${px}px Cinzel, Georgia, serif`;
                 g.fillText(text, L ? 284 : 228, 79);
                 const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, toneMapped: false, fog: false }));
                 s.scale.set(4.1, 1.2, 1);
@@ -7552,7 +7606,7 @@
 
             spawnFork() {
                 const g = new THREE.Group();
-                const F = { z: FORK_START_Z, group: g, flames: [], signs: [], swing: 0, cut: false, side: 0 };
+                const F = { roads: this.rollRoads(), z: FORK_START_Z, group: g, flames: [], signs: [], swing: 0, cut: false, side: 0 };
                 // A wedge: its prow points north, at the people running toward it
                 const prism = (grow, h) => {
                     const w = FORK_W + grow, s = new THREE.Shape();
@@ -7600,7 +7654,7 @@
                 // Beacon on the prow, and a signboard leaning toward each road
                 solid(this.geo('fork_plinth', () => new THREE.CylinderGeometry(0.42, 0.55, 0.6, 8)), this.forkWallMat.clone(), 0, 2.4, 1.5);
                 F.flames.push(this.makeFlame(g, 0, 2.7, 1.5, 0.95));
-                [[ROUTES.high, -1], [ROUTES.low, 1]].forEach(([R, s]) => {
+                [[F.roads[0], -1], [F.roads[1], 1]].forEach(([R, s]) => {
                     const sign = this.forkSign(R.name.toUpperCase(), s);
                     sign.position.set(s * 3.1, 2.7, 0.4 - s * 0.6);
                     g.add(sign);
@@ -7611,26 +7665,35 @@
                 this.scene.add(g);
                 this.fork = F;
                 this.buildRouteDressing(); // made now, so nothing hitches at the corner
+                ['fork-left', 'fork-right'].forEach((id, i) => {
+                    const [name, perk, cost] = document.getElementById(id).children;
+                    name.textContent = i ? `${F.roads[i].name} ▶` : `◀ ${F.roads[i].name}`;
+                    perk.textContent = F.roads[i].perk;
+                    cost.textContent = F.roads[i].cost;
+                });
                 document.getElementById('hud-fork').style.display = 'flex';
                 sound.playHorn();
-                this.showCard('The road divides', 'High or Low?', 'Walk down the side you want to take');
+                this.showCard('The road divides', 'Choose Your Road', 'Walk down the side you want to take');
             }
 
             // Dressing rides on the street's own recycled scenery rows and is only shown on its road
             buildRouteDressing() {
                 if (this.routeDress) return;
-                const D = this.routeDress = { high: [], low: [] };
+                const D = this.routeDress = { ledge: [], bridge: [], lane: [], blaze: [] };
+                this.roadProps = []; // far-side clutter, tucked away where a hold site or the belltower stands
                 const G = (k, f) => this.geo(k, f);
                 const mk = (c, r = 0.9) => { const m = this.mat(c, { r }); m.userData.shared = true; return m; };
                 const pale = mk(0x47433f), slab = mk(0x6f6a66), gutter = mk(0x15100d), dark = mk(0x3a3029), wood = mk(0x4a2f1c);
                 const cloth = [0x8f1d1d, 0x24508c, 0xb27a12, 0x2f6b3a].map((c) => mk(c));
+                const plank = mk(0x4d3a28), plank2 = mk(0x3d2d1f), water = mk(0x0a1519, 0.35), char = mk(0x120d0a);
+                const lampMat = this.glow(0xffb84a);
                 const banner = mk(0x2c5fa8), gold = mk(0xd9a441, 0.5);
                 const put = (g, geo, mat, x, y, z, shadow) => {
                     const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
                     m.castShadow = !!shadow; m.receiveShadow = true; g.add(m); return m;
                 };
                 this.sceneryRows.forEach((row, i) => {
-                    // HIGH: a ledge along the rock. The near side is a raised rampart; pennants line the drop.
+                    // LEDGE: a walk along the rock. The near side is a raised rampart; pennants line the drop.
                     const h = new THREE.Group();
                     const x0 = 4.8 + NEAR - FORK_LEDGE + 0.5;
                     put(h, G('rt_ramp', () => new THREE.BoxGeometry(FORK_LEDGE + 0.6, 1.1, 6)), pale, x0 + (FORK_LEDGE + 0.6) / 2, 0.55, 0, true);
@@ -7642,14 +7705,15 @@
                         put(h, G('rt_flag', () => new THREE.BoxGeometry(0.06, 1.7, 0.95)), banner, -9.4 + FAR, 2.8, 0.5, true);
                         put(h, G('rt_trim', () => new THREE.BoxGeometry(0.08, 0.16, 0.95)), gold, -9.4 + FAR, 1.95, 0.5);
                     }
-                    // LOW: a sunken lane. A tall wall shuts out the city, with torches and market awnings.
+                    // LANE: a sunken street. A tall wall shuts out the city, with torches and market awnings.
                     const l = new THREE.Group();
                     put(l, G('rt_wall', () => new THREE.BoxGeometry(0.8, 4.4, 6)), dark, -9.75 + FAR, 2.2, 0, true);
                     put(l, G('rt_but', () => new THREE.BoxGeometry(0.7, 3.6, 0.8)), dark, -9.2 + FAR, 1.8, -2.6, true);
                     put(l, G('rt_beam', () => new THREE.BoxGeometry(0.25, 0.25, 6)), wood, -9.2 + FAR, 3.1, 0);
-                    const aw = put(l, G('rt_awn', () => new THREE.BoxGeometry(1.7, 0.08, 2.9)), cloth[i % 4], -8.6 + FAR, 2.3, 0.4, true);
+                    const lp = new THREE.Group();
+                    const aw = put(lp, G('rt_awn', () => new THREE.BoxGeometry(1.7, 0.08, 2.9)), cloth[i % 4], -8.6 + FAR, 2.3, 0.4, true);
                     aw.rotation.z = -0.35;
-                    put(l, G('rt_crate', () => new THREE.BoxGeometry(0.9, 0.8, 1.7)), wood, -8.8 + FAR, 0.6, 0.5, true);
+                    put(lp, G('rt_crate', () => new THREE.BoxGeometry(0.9, 0.8, 1.7)), wood, -8.8 + FAR, 0.6, 0.5, true);
                     // A drain runs down the middle; stalls and lanterns crowd the near side
                     put(l, G('rt_drain', () => new THREE.BoxGeometry(0.75, 0.03, 6)), gutter, FORK_X, 0.015, 0);
                     for (let z = -2.4; z <= 2.5; z += 1.2) put(l, G('rt_grate', () => new THREE.BoxGeometry(1.15, 0.05, 0.16)), wood, FORK_X, 0.03, z);
@@ -7658,19 +7722,53 @@
                     const na = put(l, G('rt_nawn', () => new THREE.BoxGeometry(1.8, 0.08, 3)), cloth[(i + 2) % 4], 8.7, 1.9, 0.6, true);
                     na.rotation.z = 0.32;
                     [-0.8, 2].forEach((z) => put(l, G('rt_post', () => new THREE.BoxGeometry(0.1, 1.7, 0.1)), wood, 8.05, 0.85, z));
-                    const lamp = put(l, G('rt_lamp', () => new THREE.OctahedronGeometry(0.17, 0)), this.glow(0xffb84a), 7.95, 1.45, -1.3);
+                    const lamp = put(l, G('rt_lamp', () => new THREE.OctahedronGeometry(0.17, 0)), lampMat, 7.95, 1.45, -1.3);
                     lamp.castShadow = false;
                     this.makeFlame(l, -8.7 + FAR, 2.2, -2.6, 0.5);
                     this.makeGroundGlow(l, -7.3 + FAR, 0.05, -2.6, 2.3);
-                    h.visible = l.visible = false;
-                    row.add(h, l);
-                    D.high.push(h); D.low.push(l);
+                    l.add(lp);
+
+                    // BRIDGE: planks underfoot, a rail, and black water where the near houses' kerb was
+                    const b = new THREE.Group();
+                    for (let z = -2.7; z <= 2.8; z += 0.6) put(b, G('rt_plank', () => new THREE.BoxGeometry(ROAD_W - FORK_LEDGE + 0.6, 0.04, 0.5)), Math.round(z * 10 + i) % 3 ? plank : plank2, FORK_X - FORK_LEDGE / 2, 0.02, z);
+                    put(b, G('rt_water', () => new THREE.BoxGeometry(FORK_LEDGE + 1.1, 0.42, 6)), water, x0 + (FORK_LEDGE + 1.1) / 2, 0.21, 0);
+                    [0.55, 1.05].forEach((y) => put(b, G('rt_rail', () => new THREE.BoxGeometry(0.12, 0.12, 6)), wood, x0 + 0.05, y, 0, true));
+                    [-2.5, 0, 2.5].forEach((z) => put(b, G('rt_rpost', () => new THREE.BoxGeometry(0.24, 1.35, 0.24)), wood, x0 + 0.05, 0.67, z, true));
+                    if (i % 2) put(b, G('rt_lamp', () => new THREE.OctahedronGeometry(0.17, 0)), lampMat, x0 + 0.05, 1.55, 0);
+                    put(b, G('rt_farrail', () => new THREE.BoxGeometry(0.3, 0.75, 6)), pale, -9.4 + FAR, 0.7, 0, true);
+
+                    // BLAZE: a street already burning, charred frames down both sides
+                    const f = new THREE.Group(), fp = new THREE.Group();
+                    for (let k = 0; k < 4; k++) {
+                        const beam = put(k % 2 ? fp : f, G('rt_char', () => new THREE.BoxGeometry(0.24, 2.6, 0.24)), char, k % 2 ? -8.9 + FAR : 8.6, 1, -2.2 + k * 1.5, true);
+                        beam.rotation.set((k - 1.5) * 0.35, 0, (k % 2 ? -1 : 1) * (0.25 + (i % 3) * 0.12));
+                    }
+                    [[-6.5, -1.2], [1.5, 1.7], [5, -2]].forEach(([x, z], k) => {
+                        const ash = put(f, G('rt_ash', () => new THREE.BoxGeometry(0.42, 0.12, 0.3)), char, x + ((i * 7 + k * 3) % 5) * 0.5, 0.015, z);
+                        ash.rotation.y = i * 1.7 + k; // small fallen timbers: nothing round and dark, that means a stone is coming
+                    });
+                    put(f, G('rt_heap', () => new THREE.DodecahedronGeometry(0.7, 0)), char, 8.7, 0.3, 1.9, true);
+                    this.makeFlame(f, 8.6, 0.5, i % 2 ? 1.4 : -1.6, 0.8);
+                    this.makeFlame(fp, -8.7 + FAR, 0.4, i % 2 ? -1 : 1.6, 1);
+                    this.makeGroundGlow(f, 7, 0.05, i % 2 ? 1.4 : -1.6, 2.4);
+                    this.makeGroundGlow(f, -7.4 + FAR, 0.05, i % 2 ? -1 : 1.6, 2.6);
+                    f.add(fp);
+
+                    // One mesh per surface on each road, so a phone draws a handful of things and not a hundred
+                    Object.entries({ ledge: h, bridge: b, lane: l, blaze: f }).forEach(([k, g]) => {
+                        this.bakeRig(g, [0x000000, 0]);
+                        g.traverse((o) => { if (o.isMesh && o.material.isMeshStandardMaterial) o.receiveShadow = true; });
+                        g.visible = false;
+                        row.add(g);
+                        D[k].push(g);
+                    });
+                    this.roadProps.push({ row, group: lp }, { row, group: fp });
                 });
             }
 
             dressRoute(key) {
                 if (!this.routeDress) return;
-                for (const k of ['high', 'low']) this.routeDress[k].forEach((g) => { g.visible = k === key; });
+                for (const k in this.routeDress) this.routeDress[k].forEach((g) => { g.visible = k === key; });
             }
 
             // Keep anything on foot (or rolling) out of the building: slide it along the nearer wall
@@ -7689,12 +7787,20 @@
             updateFork(dt) {
                 if (this.siege) return;
                 const P = this.player;
-                if (FORK_TEST) this.eventTimer = 99; // the test build skips hold sites, so forks come often
-                const due = FORK_TEST || !this.forkDone;
+                if (this.route) {
+                    const ev = this.event, C = this.collapse;
+                    this.roadProps.forEach(({ row, group }) => {
+                        const z = row.position.z;
+                        group.visible = !(ev && (Math.abs(z - ev.z) < 6 || (ev.type === 'miner' && Math.abs(z - ev.z - ev.towerOz) < 5))) &&
+                            !(C && Math.abs(z - C.z) < 5);
+                    });
+                }
                 if (!this.fork) {
-                    if (!due) return;
-                    if (this.elapsed > this.forkNextAt - 14) this.eventTimer = Math.max(this.eventTimer, 8);
-                    if (this.elapsed >= this.forkNextAt && !this.event && !this.collapse && !this.dragon) this.spawnFork();
+                    const due = this.forkDueAt();
+                    if (due === null) return;
+                    // No new hold site just before a fork; one already open is allowed to finish first
+                    if (this.elapsed > due - 22) this.eventTimer = Math.max(this.eventTimer, 8);
+                    if (this.elapsed >= due && !this.event && !this.collapse && !this.dragon) this.spawnFork();
                     return;
                 }
                 const F = this.fork;
@@ -7730,8 +7836,8 @@
                         this.forkPush(p, 0.35);
                     });
                     if (!F.side) {
-                        document.getElementById('fork-high').classList.toggle('on', mySide < 0);
-                        document.getElementById('fork-low').classList.toggle('on', mySide > 0);
+                        document.getElementById('fork-left').classList.toggle('on', mySide < 0);
+                        document.getElementById('fork-right').classList.toggle('on', mySide > 0);
                         if (P.z > F.z + FORK_COMMIT || F.z < -5) {
                             F.side = mySide;
                             sound.playHorn();
@@ -7745,7 +7851,7 @@
                 // --- the corner ---
                 F.swing += dt;
                 const t = F.swing;
-                const dir = -F.side; // high road (far side) bends one way, low road the other
+                const dir = -F.side; // the far side bends one way, the near side the other
                 if (t < FORK_CUT_T) {
                     const k = t / FORK_CUT_T;
                     this.setCamYaw(dir * FORK_YAW * k * k);
@@ -7774,22 +7880,21 @@
             // Behind the wall: the old street goes, the chosen road appears
             turnCorner(F) {
                 F.cut = true;
-                const key = F.side < 0 ? 'high' : 'low';
-                const R = this.route = ROUTES[key];
+                const R = this.route = F.roads[F.side < 0 ? 0 : 1];
+                this.roads.push(R.name);
                 this.clearForkMesh();
                 this.fork = F; // the swing still has to ease out
                 F.flames = [];
                 F.group = new THREE.Group();
-                this.forkDone = true;
                 this.routeFresh = true;
-                if (FORK_TEST) this.elapsed = Math.max(this.elapsed, DISTRICTS[1].startTime);
-                this.dressRoute(key);
+                if (FORK_TEST) this.elapsed = Math.max(this.elapsed, DISTRICTS[this.roads.length].startTime);
+                this.dressRoute(R.kind);
+                document.getElementById('hud-road').textContent = R.name;
                 this.setStreetNarrow(R.narrow);
                 this.player.x = Math.min(X_MAX, this.player.x);
                 this.enemies.forEach((e) => { e.mesh.position.x = Math.min(X_MAX, e.mesh.position.x); });
                 this.applyDistrictTheme(this.districtIndex);
                 document.getElementById('hud-fork').style.display = 'none';
-                this.showCard('You take', R.name, R.note);
                 this.setCamYaw(F.side * FORK_YAW);
                 this.camSnap = true;
                 this.foeCardUntil = Math.max(this.foeCardUntil, this.elapsed + 3.2); // let the road's own card be read first
