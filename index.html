@@ -521,7 +521,7 @@
          * (merged into main). One push, one bump, no exceptions. This is the only
          * place the number lives.
          */
-        const GAME_REVISION = 7;
+        const GAME_REVISION = 8;
         (function showRevision() {
             const el = document.getElementById('rev-label');
             if (el) el.textContent = 'rev' + GAME_REVISION;
@@ -1318,6 +1318,8 @@
         const NEAR = FIELD_PAD;   // shift for anything on the camera (+x) side
         const X_MIN = -6.8 + FAR, X_MAX = 4.8 + NEAR;   // where the knight and the horde can walk
         const R_MIN = -6.5 + FAR, R_MAX = 4.5 + NEAR;   // refugees and rolling boulders
+        const STONE_CRUSH_R = 1.4;   // a rolling stone flattens refugees this close, if it's rolling into them
+        const STONE_BODY_R = 1.2;    // ...and otherwise they can't get closer to its middle than this
         const T_MIN = -6.4 + FAR, T_MAX = 4.4 + NEAR;   // where siege fire may land
         const ROAD_W = 13 + FIELD_PAD * 2;
         const VIEW_SIZE = 23.5;   // was 20.5
@@ -6690,8 +6692,24 @@
                             if (Math.abs(hx) < h.radius * 0.85 && hz > 0 && hz < h.radius + 0.9) rSpeed *= 0.35;
                         }
                     }
+
+                    // A spent stone rolls slower than they run: steer around it instead of into its back
+                    for (const b of this.boulders) {
+                        if (b.state !== 'ROLLING') continue;
+                        const hx = r.mesh.position.x - b.mesh.position.x;
+                        const hz = b.mesh.position.z - r.mesh.position.z; // > 0: the stone is ahead of them
+                        const wide = STONE_BODY_R + 0.45;
+                        if (hz <= -0.4 || hz > 4 || Math.abs(hx) >= wide) continue;
+                        if (rSpeed <= b.vz - this.scrollSpeed) continue; // it's pulling away from them
+                        let dir = hx >= 0 ? 1 : -1;
+                        if (b.mesh.position.x > R_MAX - wide) dir = -1;     // no room on that side: go round the other way
+                        else if (b.mesh.position.x < R_MIN + wide) dir = 1;
+                        r.vx += dir * 10 * dt;
+                        if (hz < STONE_BODY_R + 0.5) rSpeed = Math.min(rSpeed, Math.max(0.4, b.vz - this.scrollSpeed));
+                    }
                     r.vx = Math.max(-4, Math.min(4, r.vx * Math.pow(0.06, dt)));
                     r.vz *= Math.pow(0.05, dt);
+                    r.runZ = rSpeed + r.vz; // how fast they're really going, for the stones' crush check
                     r.mesh.position.x = Math.max(R_MIN, Math.min(R_MAX, r.mesh.position.x + r.vx * dt));
                     r.mesh.position.z += (rSpeed + r.vz) * dt;
                     if (this.siege && this.siege.roof) this.roofPushOut(r.mesh.position, 0.3);
@@ -7107,14 +7125,26 @@
                             }
                         }
 
-                        // Rolling boulders crush refugees in their path
-                        if (rollSpeed > 1.4) {
-                            this.refugees.forEach((r) => {
-                                if (r.hp > 0 && Math.hypot(r.mesh.position.x - b.mesh.position.x, r.mesh.position.z - b.mesh.position.z) <= 1.4) {
-                                    r.hp = 0;
-                                }
-                            });
-                        }
+                        // A stone crushes a refugee only when it rolls INTO them: they must be on its leading
+                        // side and it must be catching them up. Touching its back or flank just jostles them.
+                        this.refugees.forEach((r) => {
+                            if (r.hp <= 0) return;
+                            const dx = r.mesh.position.x - b.mesh.position.x;
+                            const dz = r.mesh.position.z - b.mesh.position.z;
+                            const d = Math.hypot(dx, dz);
+                            if (d > STONE_CRUSH_R) return;
+                            const nx = d > 0.01 ? dx / d : 0;
+                            const nz = d > 0.01 ? dz / d : 1;
+                            const toward = b.vx * nx + b.vz * nz; // the stone's roll over the cobbles, toward them
+                            const fleeing = (r.vx || 0) * nx + ((r.runZ || 0) + this.scrollSpeed) * nz;
+                            if (toward > 1.4 && toward - fleeing > 0.3) {
+                                r.hp = 0;
+                            } else if (d < STONE_BODY_R) {
+                                const push = Math.min(STONE_BODY_R - d, 7 * dt);
+                                r.mesh.position.x = Math.max(R_MIN, Math.min(R_MAX, r.mesh.position.x + nx * push));
+                                r.mesh.position.z += nz * push;
+                            }
+                        });
 
                         if (b.rollLife <= 0 || rollSpeed < 0.55 || b.mesh.position.z > this.safeZ + 2.5) {
                             this.spawnBurst(b.mesh.position.x, 0.7, b.mesh.position.z, 0x6b5e52, 8, 'dust', { size: 1.8 });
